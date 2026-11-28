@@ -26,6 +26,17 @@
     return node;
   }
 
+  function cleanText(s) {
+    if (!s) return '';
+    return String(s)
+      .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+      .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+      .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')
+      .replace(/\s*ГОРЯЩИЙ\s+ТУР\s*/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function tashkentTodayPlus(days) {
     const parts = Object.fromEntries(
       new Intl.DateTimeFormat('en-CA', {
@@ -88,6 +99,13 @@
     return new Intl.NumberFormat('ru-RU').format(Math.round(n)).replace(/\u00a0/g, ' ') + ' $';
   }
 
+  function formatLocation(resort) {
+    const r = cleanText(resort);
+    if (!r) return data.name;
+    if (r.toLowerCase().startsWith(data.name.toLowerCase())) return r;
+    return `${data.name}, ${r}`;
+  }
+
   // Язык
   document.documentElement.lang = t('ru', 'uz');
   document.title = `${data.heading} · Turon Tour`;
@@ -146,7 +164,7 @@
     blogLink.hidden = false;
   }
 
-  // Курорты (прямые ссылки в search.html с точным фильтром курорта!)
+  // Курорты
   id('c-resorts-title').textContent = data.resortsTitle;
   id('c-resorts').replaceChildren(
     ...data.resorts.map(r => {
@@ -210,14 +228,27 @@
     location.assign(searchHref({ dateFrom: start, dateTo: addDays(start, 7), nightsFrom: nf, nightsTo: nt, adults }));
   });
 
-  // Подгрузка живых карточек по стране с /api/hot
+  // Живая выдача: сначала мгновенно из /api/hot (allHot + countryOffers + cards),
+  // и если по этой стране < 8 отелей — тихо догружаем живой /api/search до 8 отелей!
   const liveGrid = id('c-live-grid');
   const noteEl = id('c-note');
+  const TARGET_COUNT = 8;
+
+  function makeSkeletons(count) {
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const s = el('div', 'c-skel');
+      s.setAttribute('aria-hidden', 'true');
+      s.append(el('div', 'c-skel__img'), el('div', 'c-skel__line c-skel__line--short'), el('div', 'c-skel__line'));
+      out.push(s);
+    }
+    return out;
+  }
 
   function buildHotelNav(c, idx, usdUzs) {
     const uzsPrice = Number(c.priceUzs) > 0 ? Number(c.priceUzs) : Math.round((c.priceUsd * usdUzs) / 1000) * 1000;
     const priceDisplay = String(uzsPrice).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' UZS';
-    const key = 'hot_' + String(c.id || idx).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
+    const key = 'country_' + code + '_' + String(c.hotelId || c.id || idx).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
     const nightsText = (c.nightsFrom === c.nightsTo ? String(c.nightsFrom) : `${c.nightsFrom}–${c.nightsTo}`) + t(' ноч.', ' kecha');
     const dateLabel = c.dateFrom === c.dateTo ? shortDate(c.dateFrom) : `${shortDate(c.dateFrom)} — ${shortDate(c.dateTo)}`;
     const sHref = searchHref({ dateFrom: c.dateFrom, dateTo: c.dateTo, nightsFrom: c.nightsFrom, nightsTo: c.nightsTo, adults: 2 });
@@ -226,15 +257,15 @@
       ...(uz ? { lang: 'uz' } : {}),
       key,
       hotel: c.hotel,
-      country: c.country,
-      resort: c.resort || '',
+      country: code,
+      resort: cleanText(c.resort || ''),
       dateFrom: c.dateFrom,
       dateTo: c.dateTo,
       nightsFrom: String(c.nightsFrom),
       nightsTo: String(c.nightsTo),
       adults: '2',
       price: priceDisplay,
-      priceUsd: String(c.priceUsd)
+      priceUsd: String(c.priceUsd || Math.round(uzsPrice / usdUzs))
     });
     if (c.meal) hp.set('meal', c.meal);
     if (c.photo) hp.set('photo', c.photo);
@@ -244,14 +275,22 @@
       offer: {
         hotel: c.hotel,
         hotelId: c.hotelId || undefined,
-        resort: c.resort || '',
+        resort: cleanText(c.resort || ''),
         priceDisplay,
         photo: c.photo || entry.heroImg,
+        photos: Array.isArray(c.photos) && c.photos.length ? c.photos : undefined,
         rating: c.rating || undefined,
+        description: c.description || undefined,
+        lat: c.lat || undefined,
+        lng: c.lng || undefined,
         meal: c.meal || '',
-        tours: [{ date: c.dateFrom, nights: c.nightsFrom, meal: c.meal || '', room: '', price: uzsPrice, priceUsd: c.priceUsd }]
+        roomType: c.roomType || '',
+        toursCount: c.toursCount || undefined,
+        tours: Array.isArray(c.tours) && c.tours.length
+          ? c.tours
+          : [{ date: c.dateFrom, nights: c.nightsFrom, meal: c.meal || '', room: c.roomType || '', price: uzsPrice, priceUsd: c.priceUsd || Math.round(uzsPrice / usdUzs) }]
       },
-      query: { country: c.country, dateFrom: c.dateFrom, dateTo: c.dateTo, nightsFrom: c.nightsFrom, nightsTo: c.nightsTo, adults: 2, children: 0 },
+      query: { country: code, dateFrom: c.dateFrom, dateTo: c.dateTo, nightsFrom: c.nightsFrom, nightsTo: c.nightsTo, adults: 2, children: 0 },
       labels: { country: data.name, date: dateLabel, nights: nightsText, passengers: t('2 взрослых', '2 nafar katta') },
       searchHref: sHref
     };
@@ -263,97 +302,171 @@
     };
   }
 
+  function renderOfferCard(c, idx, usdUzs) {
+    const nav = buildHotelNav(c, idx, usdUzs);
+    const a = el('a', 'hot-card');
+    a.href = nav.href;
+    a.addEventListener('click', nav.save);
+
+    const media = el('div', 'hot-card__media');
+    const img = el('img');
+    img.src = c.photo || entry.heroImg;
+    img.alt = cleanText(c.hotel);
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', () => { if (img.src !== entry.heroImg) img.src = entry.heroImg; });
+    media.append(img);
+
+    if (Number(c.rating) > 0 || c.tag) {
+      const badges = el('div', 'hot-card__badges');
+      if (Number(c.rating) > 0) badges.append(el('span', 'hot-card__score', Number(c.rating).toFixed(1)));
+      if (c.tag) badges.append(el('span', 'hot-card__tag', c.tag));
+      media.append(badges);
+    }
+
+    const discRow = el('div', 'hot-card__discount-row');
+    const oldUzs = Number(c.oldPriceUzs) > 0 ? Number(c.oldPriceUzs) : (c.typicalUsd > c.priceUsd ? Math.round((c.typicalUsd * usdUzs) / 1000) * 1000 : 0);
+    if (c.discountPct > 0) {
+      discRow.append(el('span', 'hot-card__pct', `-${c.discountPct}%`));
+      if (oldUzs) discRow.append(el('span', 'hot-card__old', formatSum(oldUzs)));
+    }
+
+    const usdVal = c.priceUsd || Math.round(nav.uzsPrice / usdUzs / 5) * 5;
+    const priceRow = el('div', 'hot-card__price-row');
+    const prefix = c.kind === 'hot' ? '' : t('от ', '');
+    priceRow.append(
+      el('span', 'hot-card__price', `${prefix}${formatSum(nav.uzsPrice)}`),
+      el('span', 'hot-card__usd', `≈ ${formatUsd(usdVal)}`)
+    );
+
+    const cleanH = cleanText(c.hotel);
+    const starMatch = cleanH.match(/(?:^|\s)([1-5])\s*[*★]\s*$/);
+    const st = Number(c.stars) || (starMatch ? Number(starMatch[1]) : 0);
+    const baseName = cleanH.replace(/\s+[1-5]\s*[*★]\s*$/, '').trim();
+    const titleText = st ? `${st}* ${baseName}` : baseName;
+    const title = el('h3', 'hot-card__name', titleText);
+    title.title = titleText;
+
+    const loc = el('div', 'hot-card__loc', formatLocation(c.resort));
+    const nPart = c.nightsFrom === c.nightsTo ? `${c.nightsFrom} ${t('нч', 'tun')}` : `${c.nightsFrom}–${c.nightsTo} ${t('нч', 'tun')}`;
+    const opt = el('div', 'hot-card__opt', [shortDate(c.dateFrom), nPart, c.meal || '', t('2 взр.', '2 katt.')].filter(Boolean).join(', '));
+
+    a.append(media, discRow, priceRow, title, loc, opt);
+    return a;
+  }
+
+  function renderList(items, usdUzs, pendingCount) {
+    const nodes = items.slice(0, TARGET_COUNT).map((c, i) => renderOfferCard(c, i, usdUzs));
+    if (pendingCount > 0) nodes.push(...makeSkeletons(pendingCount));
+    liveGrid.hidden = !nodes.length;
+    liveGrid.replaceChildren(...nodes);
+  }
+
+  async function backfillFromSearch(existing, seenHotels, usdUzs) {
+    const dateFrom = tashkentTodayPlus(2);
+    const dateTo = addDays(dateFrom, 13);
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 35000);
+    try {
+      const res = await fetch(apiBase + '/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ country: code, dateFrom, dateTo, nightsFrom: 6, nightsTo: 8, adults: 2, children: 0 }),
+        signal: ctl.signal
+      });
+      if (!res.ok) return existing;
+      const out = await res.json();
+      const offers = Array.isArray(out?.offers) ? out.offers : [];
+      const merged = [...existing];
+      for (const o of offers) {
+        if (merged.length >= TARGET_COUNT) break;
+        const hKey = cleanText(o.hotel).toLowerCase();
+        if (!hKey || seenHotels.has(hKey)) continue;
+        const uzs = model?.priceAmount(o.priceDisplay);
+        if (!uzs) continue;
+        seenHotels.add(hKey);
+        merged.push({
+          id: `live:${code}:${o.hotelId || merged.length}`,
+          kind: 'from',
+          country: code,
+          hotel: o.hotel,
+          hotelId: o.hotelId,
+          resort: o.resort || '',
+          photo: (Array.isArray(o.photos) && o.photos[0]) || o.photo || null,
+          photos: o.photos,
+          rating: Number(o.rating) > 0 ? Number(o.rating) : null,
+          description: o.description,
+          lat: o.lat,
+          lng: o.lng,
+          meal: o.meal || '',
+          roomType: o.roomType || '',
+          toursCount: o.toursCount,
+          tours: o.tours,
+          dateFrom,
+          dateTo,
+          nightsFrom: 6,
+          nightsTo: 8,
+          priceUzs: uzs,
+          priceUsd: Math.round(uzs / usdUzs / 5) * 5
+        });
+      }
+      return merged;
+    } catch {
+      return existing;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function loadCountryOffers() {
+    renderList([], 12000, 4);
+    let usdUzs = 12000;
+    const seenHotels = new Set();
+    let matched = [];
+
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 9000);
     try {
       const res = await fetch(apiBase + '/api/hot', { signal: ctl.signal });
-      if (!res.ok) return;
-      const json = await res.json();
-      const usdUzs = Number(json?.rate?.usdUzs) || 12000;
-      const pool = [
-        ...(Array.isArray(json?.allHot) ? json.allHot : []),
-        ...(Array.isArray(json?.cards) ? json.cards : [])
-      ];
-      const seen = new Set();
-      const matched = [];
-      for (const c of pool) {
-        if (!c || c.country !== code || !(c.priceUsd > 0)) continue;
-        const k = c.id || `${c.hotel}|${c.dateFrom}`;
-        if (seen.has(k)) continue;
-        seen.add(k);
-        matched.push(c);
-      }
-      matched.sort((a, b) => a.priceUsd - b.priceUsd);
-
-      if (!matched.length) {
-        liveGrid.hidden = true;
-        return;
-      }
-
-      liveGrid.replaceChildren(
-        ...matched.slice(0, 8).map((c, idx) => {
-          const nav = buildHotelNav(c, idx, usdUzs);
-          const a = el('a', 'hot-card');
-          a.href = nav.href;
-          a.addEventListener('click', nav.save);
-
-          const media = el('div', 'hot-card__media');
-          const img = el('img');
-          img.src = c.photo || entry.heroImg;
-          img.alt = c.hotel;
-          img.loading = 'lazy';
-          img.referrerPolicy = 'no-referrer';
-          img.addEventListener('error', () => { if (img.src !== entry.heroImg) img.src = entry.heroImg; });
-          media.append(img);
-
-          if (Number(c.rating) > 0 || c.tag) {
-            const badges = el('div', 'hot-card__badges');
-            if (Number(c.rating) > 0) badges.append(el('span', 'hot-card__score', Number(c.rating).toFixed(1)));
-            if (c.tag) badges.append(el('span', 'hot-card__tag', c.tag));
-            media.append(badges);
-          }
-
-          const discRow = el('div', 'hot-card__discount-row');
-          const oldUzs = Number(c.oldPriceUzs) > 0 ? Number(c.oldPriceUzs) : (c.typicalUsd > c.priceUsd ? Math.round((c.typicalUsd * usdUzs) / 1000) * 1000 : 0);
-          if (c.discountPct > 0) {
-            discRow.append(el('span', 'hot-card__pct', `-${c.discountPct}%`));
-            if (oldUzs) discRow.append(el('span', 'hot-card__old', formatSum(oldUzs)));
-          }
-
-          const priceRow = el('div', 'hot-card__price-row');
-          const prefix = c.kind === 'hot' ? '' : t('от ', '');
-          priceRow.append(
-            el('span', 'hot-card__price', `${prefix}${formatSum(nav.uzsPrice)}`),
-            el('span', 'hot-card__usd', `≈ ${formatUsd(c.priceUsd)}`)
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.rate?.usdUzs > 0) usdUzs = Number(json.rate.usdUzs);
+        const pool = [
+          ...(Array.isArray(json?.allHot) ? json.allHot : []),
+          ...(Array.isArray(json?.countryOffers?.[code]) ? json.countryOffers[code] : []),
+          ...(Array.isArray(json?.cards) ? json.cards : [])
+        ];
+        for (const c of pool) {
+          if (!c || c.country !== code || !(c.priceUsd > 0 || c.priceUzs > 0)) continue;
+          const hKey = cleanText(c.hotel).toLowerCase();
+          if (!hKey || seenHotels.has(hKey)) continue;
+          seenHotels.add(hKey);
+          matched.push(c);
+        }
+        matched.sort((a, b) => (a.priceUsd || 0) - (b.priceUsd || 0));
+        if (json?.rate?.date) {
+          noteEl.textContent = t(
+            `Цены ориентировочные за 2 взрослых с перелётом из Ташкента (пересчёт по курсу ЦБ РУз на ${json.rate.date}). Точную стоимость и наличие мест подтвердит менеджер.`,
+            `Narxlar Toshkentdan parvoz bilan 2 kattalar uchun taxminiy (O‘zbekiston MB kursi: ${json.rate.date}). Yakuniy narxni menejer tasdiqlaydi.`
           );
-
-          const st = Number(c.stars) || (String(c.hotel).match(/\s([1-5])\*/) ? Number(String(c.hotel).match(/\s([1-5])\*/)[1]) : 0);
-          const baseName = String(c.hotel).replace(/\s+[1-5]\s*[*★]\s*$/, '').trim();
-          const titleText = st ? `${st}* ${baseName}` : baseName;
-          const title = el('h3', 'hot-card__name', titleText);
-          title.title = titleText;
-
-          const loc = el('div', 'hot-card__loc', c.resort ? `${data.name}, ${c.resort}` : data.name);
-          const nPart = c.nightsFrom === c.nightsTo ? `${c.nightsFrom} ${t('нч', 'tun')}` : `${c.nightsFrom}–${c.nightsTo} ${t('нч', 'tun')}`;
-          const opt = el('div', 'hot-card__opt', [shortDate(c.dateFrom), nPart, c.meal || '', t('2 взр.', '2 katt.')].filter(Boolean).join(', '));
-
-          a.append(media, discRow, priceRow, title, loc, opt);
-          return a;
-        })
-      );
-
-      if (json?.rate?.date) {
-        noteEl.textContent = t(
-          `Цены ориентировочные за 2 взрослых с перелётом из Ташкента (пересчёт по курсу ЦБ РУз на ${json.rate.date}). Точную стоимость и наличие мест подтвердит менеджер.`,
-          `Narxlar Toshkentdan parvoz bilan 2 kattalar uchun taxminiy (O‘zbekiston MB kursi: ${json.rate.date}). Yakuniy narxni menejer tasdiqlaydi.`
-        );
+        }
       }
     } catch {
-      liveGrid.hidden = true;
+      // переходим к прямому поиску
     } finally {
       clearTimeout(timer);
     }
+
+    if (matched.length >= TARGET_COUNT) {
+      renderList(matched, usdUzs, 0);
+      return;
+    }
+
+    // Показываем то, что уже есть, + скелетоны до ровного ряда, и тихо догружаем живой /api/search
+    const pending = Math.max(0, Math.min(4, TARGET_COUNT - matched.length));
+    renderList(matched, usdUzs, pending);
+    const full = await backfillFromSearch(matched, seenHotels, usdUzs);
+    renderList(full, usdUzs, 0);
   }
 
   loadCountryOffers();
