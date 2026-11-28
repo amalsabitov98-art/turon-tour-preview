@@ -34,6 +34,7 @@
   const RU_MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
   const calSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
   const clockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const chevronSvg = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -82,10 +83,12 @@
   const PAGE_SIZE = 16;
   let allHot = [];
   let minPrices = [];
+  let allPoolByCountry = new Map();
   let usdUzs = 12000;
   let activeTab = 'value';
   let expandedAll = false;
   let minStarFilter = 0;
+  let openMinCountry = '';
 
   function formatSum(n, unit) {
     const num = new Intl.NumberFormat('ru-RU').format(Math.round(n)).replace(/\u00a0/g, ' ');
@@ -397,13 +400,33 @@
     );
   }
 
+  function perPersonUzs(c) {
+    return Math.round(uzsOf(c) / 2 / 1000) * 1000;
+  }
+
+  function datesForCountry(countryCode, fallbackCard) {
+    const pool = allPoolByCountry.get(countryCode) || [fallbackCard];
+    const byDate = new Map();
+    for (const item of pool) {
+      if (!item || !item.dateFrom) continue;
+      if (minStarFilter && starsOf(item) < minStarFilter) continue;
+      const k = `${item.dateFrom}|${item.nightsFrom}`;
+      const prev = byDate.get(k);
+      if (!prev || uzsOf(item) < uzsOf(prev)) byDate.set(k, item);
+    }
+    if (!byDate.size && fallbackCard) byDate.set(`${fallbackCard.dateFrom}|${fallbackCard.nightsFrom}`, fallbackCard);
+    return [...byDate.values()]
+      .sort((a, b) => String(a.dateFrom).localeCompare(String(b.dateFrom)) || (uzsOf(a) - uzsOf(b)))
+      .slice(0, 6);
+  }
+
   function renderMinGrid() {
     const country = minCountrySelect.value;
     const maxBudget = Number(minBudgetSelect.value) || 0;
     const list = minPrices.filter(c => {
       if (country && c.country !== country) return false;
       if (minStarFilter && starsOf(c) < minStarFilter) return false;
-      if (maxBudget && uzsOf(c) > maxBudget) return false;
+      if (maxBudget && perPersonUzs(c) > maxBudget) return false;
       return true;
     });
 
@@ -414,43 +437,103 @@
 
     minGrid.replaceChildren(
       ...list.map((c, idx) => {
-        const nav = buildHotelNav(c, idx);
-        const a = el('a', 'min-card');
+        const card = el('article', 'min-card' + (openMinCountry === c.country ? ' is-open' : ''));
+        const countryName = uz ? (c.uz || c.ru) : c.ru;
         const searchable = SEARCHABLE_COUNTRIES.has(c.country);
-        a.href = searchable ? nav.searchHref : nav.hotelHref;
-        if (!searchable) a.addEventListener('click', nav.save);
+        const dateRows = datesForCountry(c.country, c);
+        let bestRow = dateRows[0] || c;
+        for (const r of dateRows) {
+          if (uzsOf(r) < uzsOf(bestRow)) bestRow = r;
+        }
+
+        // Лицевая сторона (фото + страна + минимальная дата + коралловая цена за 1 чел.)
+        const front = el('button', 'min-card__front');
+        front.type = 'button';
+        front.setAttribute('aria-expanded', String(openMinCountry === c.country));
+        front.addEventListener('click', () => {
+          openMinCountry = openMinCountry === c.country ? '' : c.country;
+          renderMinGrid();
+        });
 
         const img = el('img', 'min-card__img');
-        img.src = COUNTRY_IMGS[c.country] || c.photo || FALLBACK_IMG;
-        img.alt = uz ? (c.uz || c.ru) : c.ru;
+        img.src = COUNTRY_IMGS[c.country] || bestRow.photo || FALLBACK_IMG;
+        img.alt = countryName;
         img.loading = 'lazy';
         img.decoding = 'async';
 
         const body = el('div', 'min-card__body');
         const head = el('div');
         head.append(
-          el('h3', 'min-card__title', uz ? (c.uz || c.ru) : c.ru),
-          el('p', 'min-card__sub', t('из Ташкента', 'Toshkentdan'))
+          el('h3', 'min-card__title', countryName),
+          el('p', 'min-card__sub', t('из Ташкента · за 1 чел.', 'Toshkentdan · 1 kishi uchun'))
         );
 
         const foot = el('div', 'min-card__foot');
         const meta = el('div', 'min-card__meta');
         const dLine = el('span');
         dLine.innerHTML = calSvg;
-        dLine.append(document.createTextNode(longDate(c.dateFrom)));
+        dLine.append(document.createTextNode(longDate(bestRow.dateFrom)));
         const nLine = el('span');
         nLine.innerHTML = clockSvg;
-        const nightsLbl = c.nightsFrom === c.nightsTo
-          ? `${c.nightsFrom} ${t('ночей', 'tun')}`
-          : `${c.nightsFrom}–${c.nightsTo} ${t('ночей', 'tun')}`;
+        const nightsLbl = bestRow.nightsFrom === bestRow.nightsTo
+          ? `${bestRow.nightsFrom} ${t('ночей', 'tun')}`
+          : `${bestRow.nightsFrom}–${bestRow.nightsTo} ${t('ночей', 'tun')}`;
         nLine.append(document.createTextNode(nightsLbl));
         meta.append(dLine, nLine);
 
-        const pricePill = el('span', 'min-card__price', formatSum(uzsOf(c), 'UZS'));
+        const pricePill = el('span', 'min-card__price', formatSum(perPersonUzs(bestRow), 'UZS'));
         foot.append(meta, pricePill);
         body.append(head, foot);
-        a.append(img, body);
-        return a;
+        front.append(img, body);
+
+        // Оборотная сторона: список дат вылета (самая дешёвая — коралловой плашкой)
+        const back = el('div', 'min-card__back');
+        const backHead = el('div', 'min-card__back-head');
+        const backTitleWrap = el('div');
+        backTitleWrap.append(
+          el('h3', 'min-card__title', countryName),
+          el('p', 'min-card__sub', t('из Ташкента · за 1 чел.', 'Toshkentdan · 1 kishi uchun'))
+        );
+        const closeBtn = el('button', 'min-card__back-close', '×');
+        closeBtn.type = 'button';
+        closeBtn.setAttribute('aria-label', t('Свернуть даты', 'Sanalarni yopish'));
+        closeBtn.addEventListener('click', () => {
+          openMinCountry = '';
+          renderMinGrid();
+        });
+        backHead.append(backTitleWrap, closeBtn);
+
+        const datesList = el('div', 'min-card__dates');
+        dateRows.forEach((row, rIdx) => {
+          const nav = buildHotelNav(row, idx * 10 + rIdx);
+          const a = el('a', 'min-date-row' + (row === bestRow ? ' is-best' : ''));
+          a.href = searchable ? nav.searchHref : nav.hotelHref;
+          if (!searchable) a.addEventListener('click', nav.save);
+
+          const nShort = row.nightsFrom === row.nightsTo ? `${row.nightsFrom} ${t('нч', 'tun')}` : `${row.nightsFrom}–${row.nightsTo} ${t('нч', 'tun')}`;
+          const pWrap = el('span', 'min-date-row__p');
+          pWrap.append(document.createTextNode(formatSum(perPersonUzs(row), 'UZS')));
+          pWrap.insertAdjacentHTML('beforeend', chevronSvg);
+
+          a.append(
+            el('span', 'min-date-row__d', shortDate(row.dateFrom)),
+            el('span', 'min-date-row__n', nShort),
+            pWrap
+          );
+          datesList.append(a);
+        });
+
+        back.append(backHead, datesList);
+
+        if (searchable) {
+          const allNav = buildHotelNav(bestRow, idx);
+          const allLink = el('a', 'min-date-all', t('Все туры и даты в поиске →', 'Qidiruvda barcha sanalar →'));
+          allLink.href = allNav.searchHref;
+          back.append(allLink);
+        }
+
+        card.append(front, back);
+        return card;
       })
     );
   }
@@ -500,6 +583,13 @@
       const rawHot = Array.isArray(data?.allHot) && data.allHot.length ? data.allHot : (Array.isArray(data?.cards) ? data.cards : []);
       allHot = rawHot.filter(c => c && c.country && c.hotel && c.priceUsd > 0);
       if (!allHot.length) throw new Error('empty');
+
+      allPoolByCountry = new Map();
+      for (const c of [...allHot, ...(Array.isArray(data?.cards) ? data.cards : []), ...(Array.isArray(data?.minPrices) ? data.minPrices : [])]) {
+        if (!c || !c.country || !(c.priceUsd > 0)) continue;
+        if (!allPoolByCountry.has(c.country)) allPoolByCountry.set(c.country, []);
+        allPoolByCountry.get(c.country).push(c);
+      }
 
       if (Array.isArray(data?.minPrices) && data.minPrices.length) {
         minPrices = data.minPrices.filter(c => c && c.country && c.priceUsd > 0);
