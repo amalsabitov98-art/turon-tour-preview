@@ -1198,10 +1198,10 @@ a.at-btn{text-decoration:none}
 
 <script>
 const SLIDES = [
-  {name:'Мальдивы', id:'1620065487644-1080510335f5', fx:.5, fy:.5, ty:.29, T:11, lead:'Виллы над водой, белый песок и тихие лагуны. Подберём остров, отель и перелёт под ваши даты.', city:'Мале',    time:'≈ 4 ч 40 мин', price:'749 $', nights:'/ 7 ночей'},
-  {name:'Таиланд',  id:'1506665531195-3566af2b4dfa', fx:.5, fy:.45, ty:.26, T:12, lead:'Пхукет, Краби и острова Пхи-Пхи: море, джунгли и уличная еда. Подберём отель и перелёт из Ташкента.', city:'Пхукет',  time:'≈ 6 ч 30 мин', price:'608 $', nights:'/ 9 ночей'},
-  {name:'ОАЭ',      id:'1690812331387-f6eff3c2aa18', fx:.5, fy:.5, ty:.295, T:10, minTop:92, lead:'Небоскрёбы, пляжи и шопинг в нескольких часах лёта. Подберём отель и оформим визу.', city:'Дубай',   time:'≈ 3 ч 30 мин', price:'410 $', nights:'/ 5 ночей'},
-  {name:'Турция',   id:'1676477242103-552c19a3e935', image:'img/istanbul-hero-hd.png', noForeground:true, fx:.5, fy:.5, ty:.23, T:12, fk:.8, lead:'Стамбул, Каппадокия и побережье. Пляжный отдых или экскурсионный тур, подберём под вас.', city:'Стамбул', time:'≈ 5 ч',        price:'644 $', nights:'/ 7 ночей'},
+  {name:'Мальдивы', id:'1620065487644-1080510335f5', fx:.5, fy:.36, ty:.17, T:11, lead:'Виллы над водой, белый песок и тихие лагуны. Подберём остров, отель и перелёт под ваши даты.', city:'Мале',    time:'≈ 4 ч 40 мин', price:'749 $', nights:'/ 7 ночей'},
+  {name:'Таиланд',  id:'1506665531195-3566af2b4dfa', fx:.5, fy:.35, ty:.17, T:12, lead:'Пхукет, Краби и острова Пхи-Пхи: море, джунгли и уличная еда. Подберём отель и перелёт из Ташкента.', city:'Пхукет',  time:'≈ 6 ч 30 мин', price:'608 $', nights:'/ 9 ночей'},
+  {name:'ОАЭ',      id:'1690812331387-f6eff3c2aa18', fx:.5, fy:.40, ty:.18, T:10, lead:'Небоскрёбы, пляжи и шопинг в нескольких часах лёта. Подберём отель и оформим визу.', city:'Дубай',   time:'≈ 3 ч 30 мин', price:'410 $', nights:'/ 5 ночей'},
+  {name:'Турция',   id:'1676477242103-552c19a3e935', image:'img/istanbul-hero-hd.png', noForeground:true, fx:.5, fy:.5, ty:.22, T:12, fk:.85, lead:'Стамбул, Каппадокия и побережье. Пляжный отдых или экскурсионный тур, подберём под вас.', city:'Стамбул', time:'≈ 5 ч',        price:'644 $', nights:'/ 7 ночей'},
 ];
 const DURATION = 7000;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1347,25 +1347,26 @@ function fitTitle(){
   if (!nameW) measureNames();
   const W = hero.clientWidth, H = hero.clientHeight;
   // Один размер на все страны, допускаем +18% для коротких названий
-  const cap = Math.min(H * 0.26, 260);
-  const fits = nameW.map(w => 100 * (W * 0.9) / w);
+  const cap = Math.min(H * 0.21, 210);
+  const fits = nameW.map(w => 100 * (W * 0.84) / w);
   const shared = Math.min(cap, ...fits);
   const fs = Math.min(cap, fits[current], shared * 1.18) * (s.fk || 1);
   countryEl.style.fontSize = fs + 'px';
   const g = s.geo || {top:0, sh:H};
   const centerY = g.top + s.ty * g.sh;
   const h = titleWrap.offsetHeight;
-  const minTop = s.minTop && !isMobile() ? s.minTop : Math.max(112, H * 0.14);
+  const minTop = Math.max(112, H * 0.14);
   const railH = isMobile() ? 56 : 0;
   const desk = !isMobile();
-  const maxTop = desk ? H - 170 - searchEl.offsetHeight - 26 - h : searchEl.offsetTop - railH - 28 - routeEl.offsetHeight - 18 - h;
+  const gap = 30;
+  const maxTop = desk ? Math.max(minTop, H - 155 - searchEl.offsetHeight - gap - h) : searchEl.offsetTop - railH - 28 - routeEl.offsetHeight - 18 - h;
   const topPx = Math.max(minTop, Math.min(centerY - h/2, maxTop));
   titleWrap.style.top = topPx + 'px';
   const dx = isMobile() ? 0 : (s.tx || 0) * W;
   titleWrap.style.transform = dx ? 'translateX(' + dx + 'px)' : '';
   routeEl.style.left = dx ? 'calc(50% + ' + dx + 'px)' : '';
   routeEl.style.top = (topPx + h + 18) + 'px';
-  if (desk){ searchEl.style.top = (topPx + h + 26) + 'px'; searchEl.style.bottom = 'auto'; $('lead').style.top = (topPx + h + 26 + searchEl.offsetHeight + 22) + 'px'; } else { searchEl.style.top = ''; searchEl.style.bottom = ''; }
+  if (desk){ searchEl.style.top = (topPx + h + gap) + 'px'; searchEl.style.bottom = 'auto'; $('lead').style.top = (topPx + h + gap + searchEl.offsetHeight + 22) + 'px'; } else { searchEl.style.top = ''; searchEl.style.bottom = ''; }
 }
 
 function paintText(i){
