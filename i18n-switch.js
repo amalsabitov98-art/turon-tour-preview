@@ -2,9 +2,12 @@
   const uz=document.documentElement.lang==='uz';
   const map={'':'site-uz.html','index.html':'site-uz.html','site.html':'site-uz.html','visas.html':'visas-uz.html','privacy.html':'privacy-uz.html','terms.html':'terms-uz.html','blog/':'blog/index-uz.html','blog/index.html':'blog/index-uz.html','blog/turtsiya-viza.html':'blog/turtsiya-viza-uz.html','blog/shengen-viza.html':'blog/shengen-viza-uz.html','blog/kitay-bez-vizy.html':'blog/kitay-bez-vizy-uz.html'};
   const path=location.pathname;
-  const keys=Object.keys(map).concat(Object.values(map)).sort((a,b)=>b.length-a.length);
-  const current=keys.find(x=>path.endsWith('/'+x));
-  const base=current!==undefined?path.slice(0,path.length-current.length):path.slice(0,path.lastIndexOf('/')+1);
+  const routes=Object.keys(map).concat(Object.values(map))
+    .flatMap(page=>page.endsWith('.html')?[[page,page],[page.slice(0,-5),page]]:[[page,page]])
+    .sort(([a],[b])=>b.length-a.length);
+  const match=routes.find(([route])=>path.endsWith('/'+route));
+  const current=match?.[1];
+  const base=match?path.slice(0,path.length-match[0].length):path.slice(0,path.lastIndexOf('/')+1);
   function change(target){const old=Object.hasOwn(map,target)?target:Object.keys(map).find(k=>map[k]===target);if(old===undefined)return;const next=uz?old:map[old];if(next!==undefined)location.href=base+next+location.search+location.hash}
   function translateHref(a){let raw=a.getAttribute('href');if(!raw||raw[0]==='#'||/^(?:https?:|mailto:|tel:|javascript:)/i.test(raw))return;let url=new URL(a.href);if(url.origin!==location.origin||!url.pathname.startsWith(base))return;let key=url.pathname.slice(base.length);if(Object.hasOwn(map,key)){url.pathname=base+map[key];a.href=url.href}}
   document.addEventListener('click',e=>{let button=e.target.closest('button');if(button){if(button.classList.contains('js-uz')){e.stopImmediatePropagation();e.preventDefault();if(!uz)change(current!==undefined?current:'')}else if(uz&&(button.closest('.lang')||button.closest('.fx-lang'))&&button.textContent.trim()==='RU'){e.stopImmediatePropagation();e.preventDefault();change(current!==undefined?current:'site-uz.html')}}if(uz){let a=e.target.closest('a');if(a)translateHref(a)}},true);
