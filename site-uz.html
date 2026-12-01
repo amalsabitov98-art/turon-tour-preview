@@ -1060,7 +1060,7 @@ html[lang="uz"] .tab .name{padding:0 5px;text-align:center;font-size:9px;letter-
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18 16.5V3m0 0l3.5 3.5M18 3l-3.5 3.5m3.5 10a3.5 3.5 0 1 1-7 0v-9m0 0a3.5 3.5 0 1 0-7 0v12"/></svg><span><b>Ikki marshrut.</b> <em>Batumi yoki Rizedan boshlang</em></span></li>
       </ul>
       <div class="at-cta rv" style="--d:5">
-        <button class="at-btn" type="button" id="auMore">Tur haqida batafsil <span class="at-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+        <a class="at-btn" id="auMore" href="karadeniz-uz.html">Tur haqida batafsil <span class="at-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></a>
         <p>Har bir safar sanasi va narxi alohida aniqlanadi</p>
       </div>
     </div>
@@ -1079,19 +1079,6 @@ html[lang="uz"] .tab .name{padding:0 5px;text-align:center;font-size:9px;letter-
     <div class="at-days"><strong>08</strong><span>kunlar<br>va 7 kecha</span></div>
   </div>
 </section>
-<dialog class="au-dlg" id="auDlg" aria-labelledby="auDlgTitle">
-  <button class="au-x" type="button" aria-label="Yopish">×</button>
-  <h3 id="auDlgTitle">Sirli Karadeniz</h3>
-  <p class="meta">8 kun va 7 kecha, Gruziya va Turkiya, guruhli ekskursiya safari</p>
-  <ul>
-    <li><b>Batumi:</b> qirg'oq, eski shahar, Maxuntseti sharsharasi va gruzin oilasi bilan kechki ovqat.</li>
-    <li><b>Rize:</b> choy plantatsiyalari, Aider Yailasy tog'i, Zilkale qal'asi va Palovit sharsharasi.</li>
-    <li><b>Trabzon:</b> Uzung'ol ko'li, Karacha g'ori va shisha platforma Torul Cam Teras.</li>
-  </ul>
-  <p>Ikkita sayohat yo'nalishi mavjud: Batumidan Rizega va Rizedan Batumiga. Chechevning choy bog'lari va Guserga ko'tarilish iltimosiga binoan qo'shimcha ekskursiyalar sifatida taklif etiladi.</p>
-  <p class="note">Sayohat sanalari va vaqti ob-havo yoki parvoz o'zgarishi sababli o'zgarishi mumkin. Muayyan sayohat uchun sanalar, xarajatlar va xizmatlar ko'rsatilgan.</p>
-  <button type="button" class="at-btn au-done" style="margin-top:14px">Tushunarli</button>
-</dialog>
 <section class="wy" id="why" aria-labelledby="wyTitle">
   <div class="wy-inner">
     <div class="wy-main">
@@ -1853,10 +1840,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   addEventListener('resize', placePill); addEventListener('load', placePill); if (document.fonts) document.fonts.ready.then(placePill);
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !started){ started = true; sec.classList.add('in'); restart(); io.disconnect(); } }), {threshold:.25});
   io.observe(sec);
-  const dlg = document.getElementById('auDlg');
-  document.getElementById('auMore').addEventListener('click', () => dlg.showModal());
-  dlg.querySelectorAll('.au-x,.au-done').forEach(b => b.addEventListener('click', () => dlg.close()));
-  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 })();
 </script>
 <script>

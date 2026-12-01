@@ -1059,7 +1059,7 @@ a.at-btn{text-decoration:none}
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18 16.5V3m0 0l3.5 3.5M18 3l-3.5 3.5m3.5 10a3.5 3.5 0 1 1-7 0v-9m0 0a3.5 3.5 0 1 0-7 0v12"/></svg><span><b>Два маршрута.</b> <em>Старт в Батуми или в Ризе</em></span></li>
       </ul>
       <div class="at-cta rv" style="--d:5">
-        <button class="at-btn" type="button" id="auMore">Подробнее о туре <span class="at-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+        <a class="at-btn" id="auMore" href="karadeniz.html">Подробнее о туре <span class="at-arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></a>
         <p>Даты и стоимость уточняются для каждого выезда</p>
       </div>
     </div>
@@ -1078,19 +1078,6 @@ a.at-btn{text-decoration:none}
     <div class="at-days"><strong>08</strong><span>дней<br>и 7 ночей</span></div>
   </div>
 </section>
-<dialog class="au-dlg" id="auDlg" aria-labelledby="auDlgTitle">
-  <button class="au-x" type="button" aria-label="Закрыть">×</button>
-  <h3 id="auDlgTitle">Загадочный Karadeniz</h3>
-  <p class="meta">8 дней и 7 ночей, Грузия и Турция, групповой экскурсионный тур</p>
-  <ul>
-    <li><b>Батуми:</b> набережная, старый город, водопад Махунцети и ужин в грузинской семье.</li>
-    <li><b>Ризе:</b> чайные плантации, горный Айдер Яйласы, крепость Зилкале и водопад Паловит.</li>
-    <li><b>Трабзон:</b> озеро Узунгёль, пещера Карача и стеклянная площадка Torul Cam Teras.</li>
-  </ul>
-  <p>Есть два направления поездки: из Батуми в Ризе и из Ризе в Батуми. Чайные сады Чечева и подъём на Хусер предлагаются как дополнительные экскурсии по желанию.</p>
-  <p class="note">Дата и время экскурсий могут измениться из-за погоды или изменения рейса. Даты, стоимость и состав услуг уточняются для конкретного выезда.</p>
-  <button type="button" class="at-btn au-done" style="margin-top:14px">Понятно</button>
-</dialog>
 <section class="wy" id="why" aria-labelledby="wyTitle">
   <div class="wy-inner">
     <div class="wy-main">
@@ -1850,10 +1837,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   addEventListener('resize', placePill); addEventListener('load', placePill); if (document.fonts) document.fonts.ready.then(placePill);
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !started){ started = true; sec.classList.add('in'); restart(); io.disconnect(); } }), {threshold:.25});
   io.observe(sec);
-  const dlg = document.getElementById('auDlg');
-  document.getElementById('auMore').addEventListener('click', () => dlg.showModal());
-  dlg.querySelectorAll('.au-x,.au-done').forEach(b => b.addEventListener('click', () => dlg.close()));
-  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 })();
 </script>
 <script>
