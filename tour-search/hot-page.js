@@ -90,6 +90,7 @@
   let allHot = [];
   let minPrices = [];
   let allPoolByCountry = new Map();
+  let datesByCountry = new Map();
   let usdUzs = 12000;
   let rateDate = '';
   let priceMode = params.get('per') === '2' ? 'total' : 'pax';
@@ -516,19 +517,20 @@
   }
 
   function datesForCountry(countryCode, fallbackCard) {
-    const pool = allPoolByCountry.get(countryCode) || [fallbackCard];
+    const dedicated = datesByCountry.get(countryCode) || [];
+    const pool = [...dedicated, ...(allPoolByCountry.get(countryCode) || []), ...(fallbackCard ? [fallbackCard] : [])];
     const byDate = new Map();
     for (const item of pool) {
       if (!item || !item.dateFrom) continue;
       if (minStarFilter && starsOf(item) < minStarFilter) continue;
-      const k = `${item.dateFrom}|${item.nightsFrom}`;
+      const k = item.dateFrom;
       const prev = byDate.get(k);
       if (!prev || uzsOf(item) < uzsOf(prev)) byDate.set(k, item);
     }
-    if (!byDate.size && fallbackCard) byDate.set(`${fallbackCard.dateFrom}|${fallbackCard.nightsFrom}`, fallbackCard);
+    if (!byDate.size && fallbackCard) byDate.set(fallbackCard.dateFrom, fallbackCard);
     return [...byDate.values()]
       .sort((a, b) => String(a.dateFrom).localeCompare(String(b.dateFrom)) || (uzsOf(a) - uzsOf(b)))
-      .slice(0, 6);
+      .slice(0, 8);
   }
 
   function renderMinGrid() {
@@ -625,7 +627,10 @@
 
           const nShort = row.nightsFrom === row.nightsTo ? `${row.nightsFrom} ${t('нч', 'tun')}` : `${row.nightsFrom}–${row.nightsTo} ${t('нч', 'tun')}`;
           const pWrap = el('span', 'min-date-row__p');
-          pWrap.append(document.createTextNode(`${formatUsd(perPersonUsd(row))} · ${formatSum(perPersonUzs(row))}`));
+          pWrap.append(
+            el('strong', '', formatUsd(perPersonUsd(row))),
+            el('small', 'min-date-row__usd', formatSum(perPersonUzs(row)))
+          );
           pWrap.insertAdjacentHTML('beforeend', chevronSvg);
 
           a.append(
@@ -737,6 +742,15 @@
       for (const c of allHot) {
         if (!allPoolByCountry.has(c.country)) allPoolByCountry.set(c.country, []);
         allPoolByCountry.get(c.country).push(c);
+      }
+
+      datesByCountry = new Map();
+      if (data?.countryDates && typeof data.countryDates === 'object') {
+        for (const [code, rows] of Object.entries(data.countryDates)) {
+          if (Array.isArray(rows) && rows.length) {
+            datesByCountry.set(code, rows.filter(r => r && r.dateFrom && r.priceUsd > 0));
+          }
+        }
       }
 
       if (Array.isArray(data?.minPrices) && data.minPrices.length) {

@@ -693,6 +693,7 @@ body {
 .min-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
   gap: 18px;
 }
 
@@ -878,10 +879,10 @@ body {
 
 .min-date-row {
   display: grid;
-  grid-template-columns: 58px 42px minmax(0, 1fr);
+  grid-template-columns: 52px 38px minmax(0, 1fr);
   align-items: center;
   gap: 6px;
-  padding: 7px 12px 7px 14px;
+  padding: 7px 10px 7px 14px;
   border-bottom: 1px solid #edf1f6;
   text-decoration: none;
   color: var(--hot-ink);
@@ -910,11 +911,21 @@ body {
 .min-date-row__p {
   justify-self: end;
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 5px;
   font-weight: 700;
   color: #101d31;
   white-space: nowrap;
+}
+
+.min-date-row__usd {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--hot-muted);
+}
+
+.min-date-row.is-best .min-date-row__usd {
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .min-date-row__p svg {
