@@ -64,6 +64,9 @@
   langLink.lang = langLink.hreflang = t('uz', 'ru');
 
   // Элементы
+  const paxSwitch = id('hot-pax-switch');
+  const modeNote = id('hot-mode-note');
+  const hotStrip = id('hot-strip');
   const countrySelect = id('hf-country');
   const sortSelect = id('hf-sort');
   const nightsSelect = id('hf-nights');
@@ -81,11 +84,16 @@
   const hotNote = id('hot-note');
 
   const PAGE_SIZE = 16;
+  const VALID_TABS = new Set(['value', 'budget', 'discount', 'five', 'luxury']);
+  const urlTab = (params.get('tab') || '').toLowerCase();
+
   let allHot = [];
   let minPrices = [];
   let allPoolByCountry = new Map();
   let usdUzs = 12000;
-  let activeTab = 'value';
+  let rateDate = '';
+  let priceMode = params.get('per') === '2' ? 'total' : 'pax';
+  let activeTab = VALID_TABS.has(urlTab) ? urlTab : 'value';
   let expandedAll = false;
   let minStarFilter = 0;
   let openMinCountry = '';
@@ -127,15 +135,73 @@
     return st ? `${st}* ${base}` : base;
   }
 
+  function formatLocation(c) {
+    const countryName = uz ? (c.uz || c.ru) : c.ru;
+    const rawResort = String(c.resort || '').trim();
+    if (!rawResort) return countryName;
+    if (rawResort.toLowerCase().startsWith(String(countryName).toLowerCase())) return rawResort;
+    return `${countryName}, ${rawResort}`;
+  }
+
   function uzsOf(c) {
     if (Number(c.priceUzs) > 0) return Number(c.priceUzs);
     return Math.round((c.priceUsd * usdUzs) / 1000) * 1000;
   }
 
-  function oldUzsOf(c) {
-    if (Number(c.oldPriceUzs) > 0) return Number(c.oldPriceUzs);
-    if (Number(c.typicalUsd) > c.priceUsd) return Math.round((c.typicalUsd * usdUzs) / 1000) * 1000;
-    return 0;
+  function perPersonUsd(c) {
+    return Math.round(Number(c.priceUsd) / 2);
+  }
+
+  function perPersonUzs(c) {
+    return Math.round(uzsOf(c) / 2 / 1000) * 1000;
+  }
+
+  function displayUsd(c) {
+    return priceMode === 'pax' ? perPersonUsd(c) : Math.round(Number(c.priceUsd));
+  }
+
+  function displayUzs(c) {
+    return priceMode === 'pax' ? perPersonUzs(c) : uzsOf(c);
+  }
+
+  function oldUsdOf(c) {
+    let base = 0;
+    if (Number(c.oldPriceUzs) > 0 && usdUzs > 0) base = Math.round(Number(c.oldPriceUzs) / usdUzs);
+    else if (Number(c.typicalUsd) > c.priceUsd) base = Math.round(Number(c.typicalUsd));
+    if (!base) return 0;
+    return priceMode === 'pax' ? Math.round(base / 2) : base;
+  }
+
+  function syncPaxUI() {
+    if (paxSwitch) {
+      for (const btn of paxSwitch.querySelectorAll('.hot-pax__btn')) {
+        const on = btn.dataset.mode === priceMode;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-pressed', String(on));
+      }
+    }
+    if (modeNote) {
+      modeNote.textContent = priceMode === 'pax'
+        ? t('Цены за 1 человека при 2-местном размещении · с перелётом из Ташкента', '2 kishilik joylashuvda 1 kishi uchun narx · Toshkentdan parvoz kiritilgan')
+        : t('Полная стоимость тура за 2 взрослых · с перелётом из Ташкента', '2 nafar katta uchun to‘liq tur narxi · Toshkentdan parvoz kiritilgan');
+    }
+    const budgetTab = tabsWrap && tabsWrap.querySelector('[data-tab="budget"]');
+    if (budgetTab) {
+      budgetTab.textContent = priceMode === 'pax'
+        ? t('До 700 $/чел', '700 $ gacha')
+        : t('До 1 400 $', '1 400 $ gacha');
+    }
+    if (rateDate) {
+      hotNote.textContent = priceMode === 'pax'
+        ? t(
+            `Цены ориентировочные, за 1 взрослого при 2-местном размещении с перелётом из Ташкента. Пересчёт в сумы по курсу ЦБ РУз на ${rateDate}. Точную цену и наличие мест подтвердит менеджер.`,
+            `Narxlar taxminiy, 2 kishilik xonada 1 katta kishi uchun (Toshkentdan parvoz bilan). O‘zbekiston MB kursi (${rateDate}) bo‘yicha hisoblangan. Yakuniy narx va joylarni menejer tasdiqlaydi.`
+          )
+        : t(
+            `Цены ориентировочные, за 2 взрослых с перелётом из Ташкента. Пересчёт в сумы по курсу ЦБ РУз на ${rateDate}. Точную цену и наличие мест подтвердит менеджер.`,
+            `Narxlar taxminiy, Toshkentdan parvoz bilan 2 kattalar uchun. O‘zbekiston MB kursi (${rateDate}) bo‘yicha hisoblangan. Yakuniy narx va joylarni menejer tasdiqlaydi.`
+          );
+    }
   }
 
   function buildHotelNav(c, idx) {
@@ -221,6 +287,44 @@
     gridWrap.replaceChildren(wrap);
   }
 
+  function renderCountryStrip() {
+    if (!hotStrip || !minPrices.length) return;
+    const selected = countrySelect.value;
+    const items = [];
+
+    const allBtn = el('button', 'hot-pill' + (!selected ? ' is-active' : ''));
+    allBtn.type = 'button';
+    allBtn.textContent = t('Все страны', 'Barcha mamlakatlar');
+    allBtn.addEventListener('click', () => {
+      countrySelect.value = '';
+      expandedAll = false;
+      syncFilterLabels();
+      renderCountryStrip();
+      renderHotGrid();
+    });
+    items.push(allBtn);
+
+    const sorted = [...minPrices].sort((a, b) => a.priceUsd - b.priceUsd);
+    for (const c of sorted) {
+      const name = uz ? (c.uz || c.ru) : c.ru;
+      const pill = el('button', 'hot-pill' + (selected === c.country ? ' is-active' : ''));
+      pill.type = 'button';
+      const priceStr = t('от ', '') + formatUsd(displayUsd(c)) + (uz ? ' dan' : '');
+      pill.append(el('span', '', name), el('span', 'hot-pill__price', priceStr));
+      pill.addEventListener('click', () => {
+        countrySelect.value = selected === c.country ? '' : c.country;
+        expandedAll = false;
+        syncFilterLabels();
+        renderCountryStrip();
+        renderHotGrid();
+      });
+      items.push(pill);
+    }
+
+    hotStrip.replaceChildren(...items);
+    hotStrip.hidden = false;
+  }
+
   function populateCountrySelect(selectEl, list, allLabel) {
     const map = new Map();
     for (const c of list) {
@@ -247,7 +351,9 @@
       const st = starsOf(c);
       const rt = Number(c.rating) || 0;
       if (activeTab === 'budget') {
-        if (st >= 5) return false;
+        if (perPersonUsd(c) > 700) return false;
+      } else if (activeTab === 'discount') {
+        if (!(c.discountPct > 0)) return false;
       } else if (activeTab === 'five') {
         if (st < 5) return false;
       } else if (activeTab === 'luxury') {
@@ -256,7 +362,6 @@
       return true;
     });
 
-    // Если в «Люксовые» с фильтром рейтинга 4.2 пусто, ослабляем до всех 5*
     if (activeTab === 'luxury' && !list.length) {
       list = allHot.filter(c => (!country || c.country === country) && starsOf(c) >= 5);
     }
@@ -301,30 +406,39 @@
     }
 
     const discRow = el('div', 'hot-card__discount-row');
-    const oldUzs = oldUzsOf(c);
+    const oldUsd = oldUsdOf(c);
     if (c.discountPct > 0) {
       discRow.append(el('span', 'hot-card__pct', `-${c.discountPct}%`));
-      if (oldUzs) discRow.append(el('span', 'hot-card__old', formatSum(oldUzs)));
+      if (oldUsd) {
+        const suffix = priceMode === 'pax' ? t('/чел', '/kishi') : '';
+        discRow.append(el('span', 'hot-card__old', `${formatUsd(oldUsd)}${suffix}`));
+      }
+    } else {
+      discRow.append(el('span', 'hot-card__pct hot-card__pct--min', t('Мин. цена', 'Min. narx')));
     }
 
-    const uzsPrice = uzsOf(c);
+    const usdVal = displayUsd(c);
+    const uzsVal = displayUzs(c);
     const priceRow = el('div', 'hot-card__price-row');
     const prefix = c.kind === 'hot' ? '' : t('от ', '');
+    const usdSuffix = priceMode === 'pax' ? t('/чел', '/kishi') : '';
+    const mainPrice = uz && c.kind !== 'hot'
+      ? `${formatUsd(usdVal)}${usdSuffix} dan`
+      : `${prefix}${formatUsd(usdVal)}${usdSuffix}`;
     priceRow.append(
-      el('span', 'hot-card__price', `${prefix}${formatSum(uzsPrice)}`),
-      el('span', 'hot-card__usd', `≈ ${formatUsd(c.priceUsd)}`)
+      el('span', 'hot-card__price', mainPrice),
+      el('span', 'hot-card__usd', `≈ ${formatSum(uzsVal)}`)
     );
 
     const titleText = cleanHotelTitle(c);
     const title = el('h3', 'hot-card__name', titleText);
     title.title = titleText;
 
-    const countryName = uz ? (c.uz || c.ru) : c.ru;
-    const locText = c.resort ? `${countryName}, ${c.resort}` : countryName;
-    const loc = el('div', 'hot-card__loc', locText);
+    const loc = el('div', 'hot-card__loc', formatLocation(c));
 
     const nightsPart = c.nightsFrom === c.nightsTo ? `${c.nightsFrom} ${t('нч', 'tun')}` : `${c.nightsFrom}–${c.nightsTo} ${t('нч', 'tun')}`;
-    const optBits = [shortDate(c.dateFrom), nightsPart, c.meal || '', t('2 взр.', '2 katt.')].filter(Boolean);
+    const paxLabel = priceMode === 'pax' ? t('за 1 чел. (DBL)', '1 kishi (DBL)') : t('2 взр.', '2 katt.');
+    const optBits = [shortDate(c.dateFrom), nightsPart, c.meal || '', paxLabel].filter(Boolean);
     const opt = el('div', 'hot-card__opt', optBits.join(', '));
 
     a.append(media, discRow, priceRow, title, loc, opt);
@@ -340,7 +454,7 @@
       const box = el('div', 'hot-empty');
       box.append(
         el('h3', '', t('По этим фильтрам туров нет', 'Bu filtrlar bo‘yicha turlar topilmadi')),
-        el('p', '', t('Сбросьте фильтры или выберите другую вкладку, чтобы увидеть все горящие предложения.', 'Barcha qaynoq turlarni ko‘rish uchun filtrlarni tozalang.'))
+        el('p', '', t('Сбросьте фильтры или выберите другую вкладку, чтобы увидеть все предложения.', 'Barcha takliflarni ko‘rish uchun filtrlarni tozalang.'))
       );
       const reset = el('button', 'hot-reset-btn', t('Сбросить фильтры', 'Filtrlarni tozalash'));
       reset.type = 'button';
@@ -352,6 +466,7 @@
         expandedAll = false;
         syncFilterLabels();
         syncTabs();
+        renderCountryStrip();
         renderHotGrid();
       });
       box.append(reset);
@@ -400,10 +515,6 @@
     );
   }
 
-  function perPersonUzs(c) {
-    return Math.round(uzsOf(c) / 2 / 1000) * 1000;
-  }
-
   function datesForCountry(countryCode, fallbackCard) {
     const pool = allPoolByCountry.get(countryCode) || [fallbackCard];
     const byDate = new Map();
@@ -446,7 +557,6 @@
           if (uzsOf(r) < uzsOf(bestRow)) bestRow = r;
         }
 
-        // Лицевая сторона (фото + страна + минимальная дата + коралловая цена за 1 чел.)
         const front = el('button', 'min-card__front');
         front.type = 'button';
         front.setAttribute('aria-expanded', String(openMinCountry === c.country));
@@ -481,12 +591,15 @@
         nLine.append(document.createTextNode(nightsLbl));
         meta.append(dLine, nLine);
 
-        const pricePill = el('span', 'min-card__price', formatSum(perPersonUzs(bestRow), 'UZS'));
+        const pricePill = el('span', 'min-card__price');
+        pricePill.append(
+          el('strong', '', `${t('от ', '')}${formatUsd(perPersonUsd(bestRow))}`),
+          el('small', '', formatSum(perPersonUzs(bestRow), 'UZS'))
+        );
         foot.append(meta, pricePill);
         body.append(head, foot);
         front.append(img, body);
 
-        // Оборотная сторона: список дат вылета (самая дешёвая — коралловой плашкой)
         const back = el('div', 'min-card__back');
         const backHead = el('div', 'min-card__back-head');
         const backTitleWrap = el('div');
@@ -512,7 +625,7 @@
 
           const nShort = row.nightsFrom === row.nightsTo ? `${row.nightsFrom} ${t('нч', 'tun')}` : `${row.nightsFrom}–${row.nightsTo} ${t('нч', 'tun')}`;
           const pWrap = el('span', 'min-date-row__p');
-          pWrap.append(document.createTextNode(formatSum(perPersonUzs(row), 'UZS')));
+          pWrap.append(document.createTextNode(`${formatUsd(perPersonUsd(row))} · ${formatSum(perPersonUzs(row))}`));
           pWrap.insertAdjacentHTML('beforeend', chevronSvg);
 
           a.append(
@@ -551,7 +664,17 @@
   }
 
   // Слушатели
-  countrySelect.addEventListener('change', () => { expandedAll = false; syncFilterLabels(); renderHotGrid(); });
+  if (paxSwitch) {
+    paxSwitch.addEventListener('click', e => {
+      const btn = e.target.closest('.hot-pax__btn');
+      if (!btn || btn.dataset.mode === priceMode) return;
+      priceMode = btn.dataset.mode;
+      syncPaxUI();
+      renderCountryStrip();
+      renderHotGrid();
+    });
+  }
+  countrySelect.addEventListener('change', () => { expandedAll = false; syncFilterLabels(); renderCountryStrip(); renderHotGrid(); });
   sortSelect.addEventListener('change', () => { syncFilterLabels(); renderHotGrid(); });
   nightsSelect.addEventListener('change', () => { expandedAll = false; syncFilterLabels(); renderHotGrid(); });
   tabsWrap.addEventListener('click', e => {
@@ -569,7 +692,33 @@
   minCountrySelect.addEventListener('change', renderMinGrid);
   minBudgetSelect.addEventListener('change', renderMinGrid);
 
+  function mergeShowcasePool(data) {
+    const rawHot = Array.isArray(data?.allHot) ? data.allHot : [];
+    const cards = Array.isArray(data?.cards) ? data.cards : [];
+    const mins = Array.isArray(data?.minPrices) ? data.minPrices : [];
+    const countryMap = data?.countryOffers && typeof data.countryOffers === 'object' ? Object.values(data.countryOffers).flat() : [];
+
+    const byKey = new Map();
+    for (const item of [...rawHot, ...countryMap, ...cards, ...mins]) {
+      if (!item || !item.country || !item.hotel || !(item.priceUsd > 0)) continue;
+      const key = `${item.country}|${String(item.hotel).trim().toLowerCase()}`;
+      const prev = byKey.get(key);
+      if (!prev) {
+        byKey.set(key, item);
+      } else {
+        const prevDisc = prev.discountPct || 0;
+        const nextDisc = item.discountPct || 0;
+        if ((nextDisc > prevDisc) || (nextDisc === prevDisc && uzsOf(item) < uzsOf(prev))) {
+          byKey.set(key, item);
+        }
+      }
+    }
+    return [...byKey.values()];
+  }
+
   async function init() {
+    syncPaxUI();
+    syncTabs();
     renderSkeletons();
     renderMinStars();
     const ctl = new AbortController();
@@ -579,14 +728,13 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (data?.rate?.usdUzs > 0) usdUzs = Number(data.rate.usdUzs);
+      if (data?.rate?.date) rateDate = data.rate.date;
 
-      const rawHot = Array.isArray(data?.allHot) && data.allHot.length ? data.allHot : (Array.isArray(data?.cards) ? data.cards : []);
-      allHot = rawHot.filter(c => c && c.country && c.hotel && c.priceUsd > 0);
+      allHot = mergeShowcasePool(data);
       if (!allHot.length) throw new Error('empty');
 
       allPoolByCountry = new Map();
-      for (const c of [...allHot, ...(Array.isArray(data?.cards) ? data.cards : []), ...(Array.isArray(data?.minPrices) ? data.minPrices : [])]) {
-        if (!c || !c.country || !(c.priceUsd > 0)) continue;
+      for (const c of allHot) {
         if (!allPoolByCountry.has(c.country)) allPoolByCountry.set(c.country, []);
         allPoolByCountry.get(c.country).push(c);
       }
@@ -595,8 +743,7 @@
         minPrices = data.minPrices.filter(c => c && c.country && c.priceUsd > 0);
       } else {
         const m = new Map();
-        for (const c of [...allHot, ...(Array.isArray(data?.cards) ? data.cards : [])]) {
-          if (!c || !c.country || !(c.priceUsd > 0)) continue;
+        for (const c of allHot) {
           if (!m.has(c.country) || c.priceUsd < m.get(c.country).priceUsd) m.set(c.country, c);
         }
         minPrices = [...m.values()].sort((a, b) => a.priceUsd - b.priceUsd);
@@ -608,20 +755,14 @@
         countrySelect.value = urlCountry;
       }
       syncFilterLabels();
-
+      syncPaxUI();
+      renderCountryStrip();
       renderHotGrid();
 
       if (minPrices.length) {
         populateCountrySelect(minCountrySelect, minPrices, t('Все страны', 'Barcha mamlakatlar'));
         renderMinGrid();
         minSection.hidden = false;
-      }
-
-      if (data?.rate?.date) {
-        hotNote.textContent = t(
-          `Цены ориентировочные, за 2 взрослых с перелётом из Ташкента. Пересчёт в сумы по курсу ЦБ РУз на ${data.rate.date}. Точную цену и наличие мест подтвердит менеджер.`,
-          `Narxlar taxminiy, Toshkentdan parvoz bilan 2 kattalar uchun. O‘zbekiston MB kursi (${data.rate.date}) bo‘yicha hisoblangan. Yakuniy narx va joylarni menejer tasdiqlaydi.`
-        );
       }
     } catch {
       const box = el('div', 'hot-empty');

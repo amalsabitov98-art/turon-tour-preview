@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="tour-search/hot.css?v=hot4">
+  <link rel="stylesheet" href="tour-search/hot.css?v=hot5">
   <script src="tour-search/results-model.js?v=cards2" defer></script>
   <script src="tour-search/widget.js?v=results1" defer></script>
-  <script src="tour-search/hot-page.js?v=hot4" defer></script>
+  <script src="tour-search/hot-page.js?v=hot5" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -31,7 +31,18 @@
 
   <main class="shell hot-main">
     <section aria-labelledby="page-title">
-      <h1 id="page-title" class="hot-h1" data-uz="Toshkentdan qaynoq turlar">Горящие туры из Ташкента</h1>
+      <div class="hot-head">
+        <div>
+          <h1 id="page-title" class="hot-h1" data-uz="Toshkentdan qaynoq turlar">Горящие туры из Ташкента</h1>
+          <p id="hot-mode-note" class="hot-sub" data-uz="2 kishilik joylashuvda 1 kishi uchun narx · Toshkentdan parvoz kiritilgan">Цены за 1 человека при 2-местном размещении · с перелётом из Ташкента</p>
+        </div>
+        <div id="hot-pax-switch" class="hot-pax" role="group" aria-label="Формат цены">
+          <button type="button" class="hot-pax__btn is-active" data-mode="pax" aria-pressed="true" data-uz="1 kishi uchun">За 1 чел.</button>
+          <button type="button" class="hot-pax__btn" data-mode="total" aria-pressed="false" data-uz="2 kishi uchun">За двоих</button>
+        </div>
+      </div>
+
+      <div id="hot-strip" class="hot-strip" aria-label="Минимальные цены по странам" hidden></div>
 
       <div class="hot-filters">
         <div class="hf-field">
@@ -76,8 +87,9 @@
       </div>
 
       <div id="hot-tabs" class="hot-tabs" role="tablist" aria-label="Категории">
-        <button type="button" class="hot-tab is-active" role="tab" aria-selected="true" data-tab="value" data-uz="Narx / Sifat">Цена / Качество</button>
-        <button type="button" class="hot-tab" role="tab" aria-selected="false" data-tab="budget" data-uz="Byudjet">Бюджетные</button>
+        <button type="button" class="hot-tab is-active" role="tab" aria-selected="true" data-tab="value" data-uz="Barcha eng yaxshilar">Все лучшие</button>
+        <button type="button" class="hot-tab" role="tab" aria-selected="false" data-tab="budget" data-uz="700 $ gacha">До 700 $/чел</button>
+        <button type="button" class="hot-tab" role="tab" aria-selected="false" data-tab="discount" data-uz="Chegirmali">Со скидкой</button>
         <button type="button" class="hot-tab" role="tab" aria-selected="false" data-tab="five" data-uz="A’lo 5*">Отличные 5*</button>
         <button type="button" class="hot-tab" role="tab" aria-selected="false" data-tab="luxury" data-uz="Lyuks">Люксовые</button>
         <span id="hot-count" class="hot-tabs__count" aria-live="polite"></span>
@@ -114,12 +126,12 @@
         </div>
 
         <label class="min-ctrl">
-          <span class="min-ctrl__k" data-uz="Byudjet (UZS)">Бюджет (UZS)</span>
+          <span class="min-ctrl__k" data-uz="Byudjet (1 kishi)">Бюджет (за 1 чел.)</span>
           <select id="min-budget">
             <option value="0" data-uz="Istalgan">Любой</option>
-            <option value="7000000" data-uz="7 mln gacha">до 7 млн сум</option>
-            <option value="10000000" data-uz="10 mln gacha">до 10 млн сум</option>
-            <option value="15000000" data-uz="15 mln gacha">до 15 млн сум</option>
+            <option value="7000000" data-uz="580 $ / 7 mln gacha">до 580 $ (7 млн)</option>
+            <option value="9000000" data-uz="750 $ / 9 mln gacha">до 750 $ (9 млн)</option>
+            <option value="12000000" data-uz="1 000 $ / 12 mln gacha">до 1 000 $ (12 млн)</option>
           </select>
         </label>
       </div>

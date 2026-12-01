@@ -1625,7 +1625,7 @@ const day = iso => new Intl.DateTimeFormat(LOCALE, {day:'numeric', month:'short'
 const whenFmt = iso => new Intl.DateTimeFormat(LOCALE, {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Tashkent'}).format(new Date(iso));
 const LABELS = {
   draft: (c, dates, nights, price) => `Здравствуйте! Интересует горящий тур: ${c.ru}, ${c.hotel}, вылет ${dates}, ${nights}, от ${price} $ на двоих (цена на сайте).`,
-  label: (c, dates, price) => `${c.ru}, ${c.hotel}, вылеты ${dates}, от ${price} долларов на двоих`,
+  label: (c, dates, price) => `${c.ru}, ${c.hotel}, вылеты ${dates}, от ${price} долларов за человека`,
   nights: n => n + ' ночей',
   note: (when, rate) => `Цены ориентировочные, для двоих. Проверено ${when}. Пересчёт в доллары по курсу ЦБ Узбекистана на ${rate}. Окончательную цену и наличие мест подтвердит менеджер.`,
   name: c => c.ru
@@ -1650,6 +1650,7 @@ async function loadTours(){
       const dates = c.dateFrom === c.dateTo ? day(c.dateFrom) : day(c.dateFrom) + ' — ' + day(c.dateTo);
       const nights = LABELS.nights(c.nightsFrom === c.nightsTo ? c.nightsFrom : c.nightsFrom + '–' + c.nightsTo);
       const price = c.priceUsd;
+      const perPax = Math.round(price / 2);
       const uzsPrice = Math.round((price * usdUzs) / 1000) * 1000;
       const priceDisplay = String(uzsPrice).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' UZS';
       const img = IMGS[c.country] || FALLBACK_IMG;
@@ -1671,12 +1672,12 @@ async function loadTours(){
       return {
         key, payload,
         n: LABELS.name(c), sub: c.hotel, img,
-        off: c.discountPct || 0, was: c.discountPct ? c.typicalUsd : 0, hot: c.kind === 'hot' || !!c.sourceHot,
-        price: (c.kind === 'hot' ? '' : "от ") + price + ' $' + (c.kind === 'hot' ? '' : ""),
-        note: "на двоих" + ' · ' + nights + (c.kind === 'hot' ? ' · ' + day(c.dateFrom) : ''),
+        off: c.discountPct || 0, was: c.discountPct ? Math.round(c.typicalUsd / 2) : 0, hot: c.kind === 'hot' || !!c.sourceHot,
+        price: (c.kind === 'hot' ? '' : "от ") + perPax + ' $',
+        note: "за 1 чел." + ' · ' + nights + (c.kind === 'hot' ? ' · ' + day(c.dateFrom) : ''),
         href: 'hotel.html?' + hp.toString(),
-        label: LABELS.label({ru: c.ru, uz: c.uz, hotel: c.hotel}, dates, price),
-        usd: price
+        label: LABELS.label({ru: c.ru, uz: c.uz, hotel: c.hotel}, dates, perPax),
+        usd: perPax
       };
     }).sort((a, b) => (b.off - a.off) || (b.hot - a.hot) || (a.usd - b.usd));
     if (!tours.length) return null;
