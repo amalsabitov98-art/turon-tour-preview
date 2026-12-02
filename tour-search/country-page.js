@@ -9,8 +9,17 @@
   const apiBase = (model && model.api) || 'https://turon-search.81-208-174-192.sslip.io';
   const COUNTRIES = window.TURON_COUNTRIES || {};
   const ORDER = ['maldives', 'uae', 'thailand', 'turkey', 'egypt', 'vietnam'];
+  const SLUG_BY_CODE = {
+    maldives: 'tury-na-maldivy',
+    uae: 'tury-v-oae',
+    thailand: 'tury-v-tailand',
+    turkey: 'tury-v-turtsiyu',
+    egypt: 'tury-v-egipet',
+    vietnam: 'tury-vo-vyetnam'
+  };
+  const countryUrl = (k, targetUz) => (SLUG_BY_CODE[k] || ('country?c=' + k)) + (targetUz ? (SLUG_BY_CODE[k] ? '?lang=uz' : '&lang=uz') : '');
 
-  const rawCode = (params.get('c') || params.get('country') || 'turkey').toLowerCase();
+  const rawCode = (params.get('c') || params.get('country') || document.body.dataset.country || 'turkey').toLowerCase();
   const code = Object.hasOwn(COUNTRIES, rawCode) ? rawCode : 'turkey';
   const entry = COUNTRIES[code];
   if (!entry) return;
@@ -118,9 +127,7 @@
   }
 
   const langLink = id('language');
-  const lp = new URLSearchParams({ c: code });
-  if (!uz) lp.set('lang', 'uz');
-  langLink.href = 'country?' + lp.toString();
+  langLink.href = countryUrl(code, !uz);
   langLink.textContent = t('UZ', 'RU');
   langLink.lang = langLink.hreflang = t('uz', 'ru');
 
@@ -130,9 +137,7 @@
       const item = COUNTRIES[key];
       const lbl = uz ? item.uz.name : item.ru.name;
       const a = el('a', 'c-strip__link' + (key === code ? ' is-active' : ''), lbl);
-      const sp = new URLSearchParams({ c: key });
-      if (uz) sp.set('lang', 'uz');
-      a.href = 'country?' + sp.toString();
+      a.href = countryUrl(key, uz);
       if (key === code) a.setAttribute('aria-current', 'page');
       return a;
     })

@@ -20,16 +20,24 @@
     'vetnam': 'vietnam'
   };
 
-  // Карточки блока «Куда поехать» ведут на экспертную страницу направления country
+  const SLUG_BY_CODE = {
+    maldives: 'tury-na-maldivy',
+    uae: 'tury-v-oae',
+    thailand: 'tury-v-tailand',
+    turkey: 'tury-v-turtsiyu',
+    egypt: 'tury-v-egipet',
+    vietnam: 'tury-vo-vyetnam'
+  };
+
+  // Карточки блока «Куда поехать» ведут на отдельные SEO-страницы направлений
   const tiles = [...destSection.querySelectorAll('.tile[data-destination]')];
   tiles.forEach(tile => {
     const raw = (tile.dataset.destination || '').trim().toLowerCase();
     const code = DEST_BY_LABEL[raw];
     if (!code) return;
-    const p = new URLSearchParams({ c: code });
-    if (uz) p.set('lang', 'uz');
+    const slug = SLUG_BY_CODE[code] || ('country?c=' + code);
     tile.dataset.destCode = code;
-    tile.href = 'country?' + p.toString();
+    tile.href = uz ? (slug + (SLUG_BY_CODE[code] ? '?lang=uz' : '&lang=uz')) : slug;
 
     tile.addEventListener(
       'click',
