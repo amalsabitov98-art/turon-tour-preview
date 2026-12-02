@@ -73,7 +73,7 @@
     p.set('nightsTo', String(nightsTo));
     p.set('adults', String(adults));
     if (filters) p.set('filters', JSON.stringify(filters));
-    return 'search.html?' + p.toString();
+    return 'search?' + p.toString();
   }
 
   function tgHref() {
@@ -112,7 +112,7 @@
   if (uz) {
     for (const node of document.querySelectorAll('[data-uz]')) node.textContent = node.dataset.uz;
     for (const node of document.querySelectorAll('[data-home]')) {
-      node.href = node.getAttribute('href').replace(/^(?:\.\/|site\.html)/, 'site-uz.html');
+      node.href = node.getAttribute('href').replace(/^(?:\.\/|site\.html)/, 'site-uz');
     }
     for (const node of document.querySelectorAll('[data-uz-href]')) node.href = node.dataset.uzHref;
   }
@@ -120,7 +120,7 @@
   const langLink = id('language');
   const lp = new URLSearchParams({ c: code });
   if (!uz) lp.set('lang', 'uz');
-  langLink.href = 'country.html?' + lp.toString();
+  langLink.href = 'country?' + lp.toString();
   langLink.textContent = t('UZ', 'RU');
   langLink.lang = langLink.hreflang = t('uz', 'ru');
 
@@ -132,7 +132,7 @@
       const a = el('a', 'c-strip__link' + (key === code ? ' is-active' : ''), lbl);
       const sp = new URLSearchParams({ c: key });
       if (uz) sp.set('lang', 'uz');
-      a.href = 'country.html?' + sp.toString();
+      a.href = 'country?' + sp.toString();
       if (key === code) a.setAttribute('aria-current', 'page');
       return a;
     })
@@ -296,7 +296,7 @@
     };
 
     return {
-      href: 'hotel.html?' + hp.toString(),
+      href: 'hotel?' + hp.toString(),
       uzsPrice,
       save: () => { try { sessionStorage.setItem(key, JSON.stringify(payload)); } catch {} }
     };

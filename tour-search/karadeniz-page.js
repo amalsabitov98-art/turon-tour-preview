@@ -107,7 +107,7 @@
   function syncLanguageLink() {
     const langLink = qs('#language');
     if (!langLink) return;
-    const targetFile = lang === 'uz' ? 'karadeniz.html' : 'karadeniz-uz.html';
+    const targetFile = lang === 'uz' ? 'karadeniz' : 'karadeniz-uz';
     langLink.href = `${targetFile}?route=${encodeURIComponent(activeRoute)}`;
   }
 

@@ -87,7 +87,7 @@
     if (uz) other.delete('lang');
     else other.set('lang', 'uz');
     const link = id('language');
-    link.href = 'search.html?' + other.toString();
+    link.href = 'search?' + other.toString();
     link.textContent = t('UZ', 'RU');
     link.lang = link.hreflang = t('uz', 'ru');
   }
@@ -97,7 +97,7 @@
   if (uz) {
     for (const node of document.querySelectorAll('[data-uz]')) node.textContent = node.dataset.uz;
     for (const node of document.querySelectorAll('[data-placeholder-uz]')) node.placeholder = node.dataset.placeholderUz;
-    for (const node of document.querySelectorAll('[data-home]')) node.href = 'site-uz.html';
+    for (const node of document.querySelectorAll('[data-home]')) node.href = 'site-uz';
     for (const node of document.querySelectorAll('[data-uz-href]')) node.href = node.dataset.uzHref;
   }
   for (const [code, names] of Object.entries(model.countries)) {
@@ -493,7 +493,7 @@
     if (query?.country) p.set('country', query.country);
     return {
       key,
-      href: 'hotel.html?' + p.toString(),
+      href: 'hotel?' + p.toString(),
       save: () => {
         try {
           sessionStorage.setItem(key, JSON.stringify({
@@ -501,7 +501,7 @@
             offer,
             query,
             labels,
-            searchHref: 'search.html' + location.search
+            searchHref: 'search' + location.search
           }));
         } catch {}
       }
@@ -746,8 +746,8 @@
 
   function applySearch(next) {
     const href = model.resultsHref(next, uz, currentView());
-    if (href === 'search.html' + location.search && response) return;
-    if (href !== 'search.html' + location.search) history.pushState(null, '', href);
+    if (href === 'search' + location.search && response) return;
+    if (href !== 'search' + location.search) history.pushState(null, '', href);
     loadQuery();
   }
 

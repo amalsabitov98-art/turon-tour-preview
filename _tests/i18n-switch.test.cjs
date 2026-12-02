@@ -36,15 +36,15 @@ function switchLanguage(url, language) {
 }
 
 test('switches languages from an extensionless visa page and keeps its selection', () => {
-  assert.equal(switchLanguage('/visas?direction=schengen#quiz', 'ru'), '/visas-uz.html?direction=schengen#quiz');
-  assert.equal(switchLanguage('/visas-uz?direction=schengen#quiz', 'uz'), '/visas.html?direction=schengen#quiz');
+  assert.equal(switchLanguage('/visas?direction=schengen#quiz', 'ru'), '/visas-uz?direction=schengen#quiz');
+  assert.equal(switchLanguage('/visas-uz?direction=schengen#quiz', 'uz'), '/visas?direction=schengen#quiz');
 });
 
 test('switches languages on an extensionless blog article under a site prefix', () => {
-  assert.equal(switchLanguage('/demo/blog/shengen-viza-uz#steps', 'uz'), '/demo/blog/shengen-viza.html#steps');
+  assert.equal(switchLanguage('/demo/blog/shengen-viza-uz#steps', 'uz'), '/demo/blog/shengen-viza#steps');
 });
 
 test('keeps explicit HTML links and the blog directory working', () => {
-  assert.equal(switchLanguage('/blog/', 'ru'), '/blog/index-uz.html');
-  assert.equal(switchLanguage('/terms-uz.html', 'uz'), '/terms.html');
+  assert.equal(switchLanguage('/blog/', 'ru'), '/blog/index-uz');
+  assert.equal(switchLanguage('/terms-uz.html', 'uz'), '/terms');
 });

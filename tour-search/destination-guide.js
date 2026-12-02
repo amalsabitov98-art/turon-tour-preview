@@ -20,7 +20,7 @@
     'vetnam': 'vietnam'
   };
 
-  // Карточки блока «Куда поехать» ведут на экспертную страницу направления country.html
+  // Карточки блока «Куда поехать» ведут на экспертную страницу направления country
   const tiles = [...destSection.querySelectorAll('.tile[data-destination]')];
   tiles.forEach(tile => {
     const raw = (tile.dataset.destination || '').trim().toLowerCase();
@@ -29,7 +29,7 @@
     const p = new URLSearchParams({ c: code });
     if (uz) p.set('lang', 'uz');
     tile.dataset.destCode = code;
-    tile.href = 'country.html?' + p.toString();
+    tile.href = 'country?' + p.toString();
 
     tile.addEventListener(
       'click',

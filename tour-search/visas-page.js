@@ -48,7 +48,7 @@
   }
 
   function pageHref(code, targetUz) {
-    const file = targetUz ? 'visas-uz.html' : 'visas.html';
+    const file = targetUz ? 'visas-uz' : 'visas';
     return `${file}?direction=${encodeURIComponent(code)}`;
   }
 
@@ -57,7 +57,7 @@
   if (uz) {
     for (const node of document.querySelectorAll('[data-uz]')) node.textContent = node.dataset.uz;
     for (const node of document.querySelectorAll('[data-home]')) {
-      node.href = node.getAttribute('href').replace(/^(?:\.\/|site\.html)/, 'site-uz.html');
+      node.href = node.getAttribute('href').replace(/^(?:\.\/|site\.html)/, 'site-uz');
     }
     for (const node of document.querySelectorAll('[data-uz-href]')) node.href = node.dataset.uzHref;
   }

@@ -9,8 +9,8 @@ const query = {
 };
 
 test('shares the entire bilingual search using a relative URL', () => {
-  const url = new URL(model.resultsHref(query, true), 'https://example.net/turon-tour-preview/site-uz.html');
-  assert.equal(url.pathname, '/turon-tour-preview/search.html');
+  const url = new URL(model.resultsHref(query, true), 'https://example.net/turon-tour-preview/site-uz');
+  assert.equal(url.pathname, '/turon-tour-preview/search');
   assert.equal(url.searchParams.get('lang'), 'uz');
   assert.deepEqual(model.readSearch(url.searchParams), query);
 });

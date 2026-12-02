@@ -49,7 +49,7 @@
   if (uz) {
     for (const node of document.querySelectorAll('[data-uz]')) node.textContent = node.dataset.uz;
     for (const node of document.querySelectorAll('[data-home]')) {
-      node.href = node.getAttribute('href').replace(/^(?:\.\/|site\.html)/, 'site-uz.html');
+      node.href = node.getAttribute('href').replace(/^(?:\.\/|site\.html)/, 'site-uz');
     }
     for (const node of document.querySelectorAll('[data-uz-href]')) node.href = node.dataset.uzHref;
   }
@@ -59,7 +59,7 @@
   if (uz) otherParams.delete('lang');
   else otherParams.set('lang', 'uz');
   const qs = otherParams.toString();
-  langLink.href = 'hot.html' + (qs ? '?' + qs : '');
+  langLink.href = 'hot' + (qs ? '?' + qs : '');
   langLink.textContent = t('UZ', 'RU');
   langLink.lang = langLink.hreflang = t('uz', 'ru');
 
@@ -215,7 +215,7 @@
     const key = 'hot_' + String(c.id || idx).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
 
     const searchHref = SEARCHABLE_COUNTRIES.has(c.country)
-      ? 'search.html?' + new URLSearchParams({
+      ? 'search?' + new URLSearchParams({
           ...(uz ? { lang: 'uz' } : {}),
           country: c.country,
           dateFrom: c.dateFrom,
@@ -224,7 +224,7 @@
           nightsTo: String(c.nightsTo),
           adults: '2'
         }).toString()
-      : 'hot.html' + (uz ? '?lang=uz' : '');
+      : 'hot' + (uz ? '?lang=uz' : '');
 
     const hp = new URLSearchParams({
       ...(uz ? { lang: 'uz' } : {}),
@@ -269,7 +269,7 @@
     };
 
     return {
-      hotelHref: 'hotel.html?' + hp.toString(),
+      hotelHref: 'hotel?' + hp.toString(),
       searchHref,
       save: () => {
         try { sessionStorage.setItem(key, JSON.stringify(payload)); } catch {}

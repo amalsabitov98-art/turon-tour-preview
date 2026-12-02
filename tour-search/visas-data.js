@@ -14,7 +14,7 @@
           tab: 'Шенген',
           heading: 'Шенгенская виза из Ташкента',
           lead: 'Поможем выбрать страну подачи под ваш маршрут, собрать пакет без лишних ошибок, записаться в визовый центр в Ташкенте и подготовить бронирования.',
-          blogHref: 'blog/shengen-viza.html',
+          blogHref: 'blog/shengen-viza',
           blogLabel: 'Подробный гид по Шенгену: сбор, сроки и источники →',
           facts: [
             { k: 'Консульский сбор', v: '90 € взрослый · 45 € дети 6–12 лет (+ сервисный сбор ВЦ)' },
@@ -47,7 +47,7 @@
           tab: 'Shengen',
           heading: 'Toshkentdan Shengen vizasi',
           lead: 'Marshrutga mos davlatni tanlash, hujjatlarni xatosiz jamlash, Toshkentdagi viza markaziga yozilish va bronlarni tayyorlashda yordam beramiz.',
-          blogHref: 'blog/shengen-viza-uz.html',
+          blogHref: 'blog/shengen-viza-uz',
           blogLabel: 'Shengen vizasi bo‘yicha batafsil qo‘llanma →',
           facts: [
             { k: 'Konsullik yig‘imi', v: '90 € kattalar · 45 € bolalar 6–12 yosh (+ viza markazi xizmati)' },

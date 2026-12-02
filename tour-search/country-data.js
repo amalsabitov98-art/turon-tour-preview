@@ -358,7 +358,7 @@
         name: 'Турция',
         heading: 'Туры в Турцию из Ташкента',
         lead: 'Лидер семейного отдыха по системе Ultra All Inclusive на Средиземном и Эгейском морях, плюс круглогодичный Стамбул для прогулок, гастрономии и шопинга.',
-        blogHref: 'blog/turtsiya-viza.html',
+        blogHref: 'blog/turtsiya-viza',
         blogLabel: 'Читать подробные правила въезда в Турцию →',
         facts: [
           { k: 'Виза (гражданам РУз)', v: 'Без визы до 90 дней (в 180 дней)' },
@@ -418,7 +418,7 @@
         name: 'Turkiya',
         heading: 'Toshkentdan Turkiyaga turlar',
         lead: 'O‘rta yer va Egey dengizlarida oilaviy Ultra All Inclusive yetakchisi hamda yil bo‘yi sayr, gastronomiya va shoping uchun betakror Istanbul.',
-        blogHref: 'blog/turtsiya-viza-uz.html',
+        blogHref: 'blog/turtsiya-viza-uz',
         blogLabel: 'Turkiyaga kirish qoidalari haqida batafsil →',
         facts: [
           { k: 'Viza (O‘zbekiston fuqarolari)', v: '180 kunda 90 kungacha vizasiz' },

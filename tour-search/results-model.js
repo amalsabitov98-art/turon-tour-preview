@@ -90,7 +90,7 @@
     if (view.hotel) params.set('hotel', view.hotel);
     if (view.budget > 0) params.set('budget', view.budget);
     if (view.sort && view.sort !== 'price-asc') params.set('sort', view.sort);
-    return 'search.html?' + params.toString();
+    return 'search?' + params.toString();
   }
 
   function sameFilters(first, second) {

@@ -27,7 +27,7 @@
   document.documentElement.lang = t('ru', 'uz');
   if (uz) {
     for (const node of document.querySelectorAll('[data-uz]')) node.textContent = node.dataset.uz;
-    for (const node of document.querySelectorAll('[data-home]')) node.href = 'site-uz.html';
+    for (const node of document.querySelectorAll('[data-home]')) node.href = 'site-uz';
     for (const node of document.querySelectorAll('[data-uz-href]')) node.href = node.dataset.uzHref;
   }
 
@@ -36,7 +36,7 @@
   const otherParams = new URLSearchParams(location.search);
   if (uz) otherParams.delete('lang');
   else otherParams.set('lang', 'uz');
-  langLink.href = 'hotel.html?' + otherParams.toString();
+  langLink.href = 'hotel?' + otherParams.toString();
   langLink.textContent = t('UZ', 'RU');
   langLink.lang = langLink.hreflang = t('uz', 'ru');
 
@@ -606,7 +606,7 @@
         if (uz) p.set('lang', 'uz');
         p.set('key', item.key);
         p.set('hotel', item.offer.hotel);
-        a.href = 'hotel.html?' + p.toString();
+        a.href = 'hotel?' + p.toString();
         a.addEventListener('click', () => {
           try { sessionStorage.setItem(item.key, JSON.stringify(item)); } catch {}
         });
