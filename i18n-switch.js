@@ -1,6 +1,6 @@
 (()=>{
   const uz=document.documentElement.lang==='uz';
-  const map={'':'site-uz','index':'site-uz','site':'site-uz','visas':'visas-uz','karadeniz':'karadeniz-uz','about':'about-uz','privacy':'privacy-uz','terms':'terms-uz','blog/':'blog/index-uz','blog/index':'blog/index-uz','blog/turtsiya-viza':'blog/turtsiya-viza-uz','blog/shengen-viza':'blog/shengen-viza-uz','blog/kitay-bez-vizy':'blog/kitay-bez-vizy-uz'};
+  const map={'':'site-uz','index':'site-uz','site':'site-uz','visas':'visas-uz','karadeniz':'karadeniz-uz','about':'about-uz','privacy':'privacy-uz','terms':'terms-uz','blog/':'blog/index-uz','blog/index':'blog/index-uz','blog/turtsiya-viza':'blog/turtsiya-viza-uz','blog/shengen-viza':'blog/shengen-viza-uz','blog/kitay-bez-vizy':'blog/kitay-bez-vizy-uz','blog/egipet-viza':'blog/egipet-viza-uz','blog/tailand-viza':'blog/tailand-viza-uz','blog/bezvizovye-strany':'blog/bezvizovye-strany-uz'};
   const path=location.pathname;
   const routes=Object.keys(map).concat(Object.values(map))
     .flatMap(page=>page&&!page.endsWith('/')?[[page,page],[page+'.html',page]]:[[page,page]])

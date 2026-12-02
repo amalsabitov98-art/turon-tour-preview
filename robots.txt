@@ -1,2 +1,7 @@
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /search
+Disallow: /hotel
+Disallow: /tour-widget-preview
+
+Sitemap: https://turonbooking.uz/sitemap.xml
