@@ -6,7 +6,8 @@
     uae: ['ОАЭ', 'BAA'], turkey: ['Турция', 'Turkiya'], egypt: ['Египет', 'Misr'],
     vietnam: ['Вьетнам', 'Vetnam'], srilanka: ['Шри-Ланка', 'Shri-Lanka'],
     malaysia: ['Малайзия', 'Malayziya'], bali: ['Индонезия, Бали', 'Indoneziya, Bali'],
-    georgia: ['Грузия', 'Gruziya']
+    georgia: ['Грузия', 'Gruziya'], china: ['Китай', 'Xitoy'],
+    qatar: ['Катар', 'Qatar'], azerbaijan: ['Азербайджан', 'Ozarbayjon']
   };
   const dateKeys = ['dateFrom', 'dateTo'];
   const numberKeys = ['nightsFrom', 'nightsTo', 'adults'];

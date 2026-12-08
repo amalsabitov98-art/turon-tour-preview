@@ -690,6 +690,15 @@
           t('Попробуйте ещё раз через минуту.', 'Bir daqiqadan keyin qayta urinib ko‘ring.'), [retry()]);
         return;
       }
+      if (result.status === 400 || data.status === 'invalid') {
+        offersNode.replaceChildren();
+        const isPast = /прошли/i.test(String(data.message || ''));
+        showStatus('empty',
+          isPast ? t('Эти даты уже прошли', 'Bu sanalar o‘tib ketgan') : t('Проверьте параметры поиска', 'Qidiruv parametrlarini tekshiring'),
+          isPast ? t('Выберите новые даты вылета в форме выше и нажмите «Найти туры».', 'Yuqoridagi formada yangi uchish sanalarini tanlab, «Turlarni qidirish» tugmasini bosing.') :
+            (data.message || t('Уточните даты, число ночей или состав туристов.', 'Sana, tunlar soni yoki sayohatchilarni tekshiring.')));
+        return;
+      }
       if (!result.ok || !['offers', 'empty'].includes(data.status)) throw new Error('Search unavailable');
       if (!model.sameFilters(requested.filters, data.query?.filters)) {
         offersNode.replaceChildren();

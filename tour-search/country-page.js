@@ -462,16 +462,9 @@
       clearTimeout(timer);
     }
 
-    if (matched.length >= TARGET_COUNT) {
-      renderList(matched, usdUzs, 0);
-      return;
-    }
-
-    // Показываем то, что уже есть, + скелетоны до ровного ряда, и тихо догружаем живой /api/search
-    const pending = Math.max(0, Math.min(4, TARGET_COUNT - matched.length));
-    renderList(matched, usdUzs, pending);
-    const full = await backfillFromSearch(matched, seenHotels, usdUzs);
-    renderList(full, usdUzs, 0);
+    // Не запускаем тяжёлый /api/search автоматически при открытии страницы (включая роботов) —
+    // показываем быстрый кэш из /api/hot; полный живой поиск запускается по кнопке «Подобрать тур».
+    renderList(matched, usdUzs, 0);
   }
 
   loadCountryOffers();
