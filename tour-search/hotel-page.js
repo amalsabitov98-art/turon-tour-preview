@@ -294,7 +294,10 @@
   });
 
   // Formatting helpers
-  function formatSum(n) {
+  function formatSum(n, usdExact) {
+    if (window.TuronCurrency) {
+      return window.TuronCurrency.format(n, { uz, approx: false, usdExact });
+    }
     return new Intl.NumberFormat('ru-RU').format(Math.round(n)) + t(' сум', ' so‘m');
   }
   function formatShortDate(iso) {
@@ -332,10 +335,19 @@
 
   const allTours = Array.isArray(offer.tours) ? offer.tours.filter(x => x && x.price > 0) : [];
   const bestPrice = allTours.length ? allTours[0].price : window.TuronResults?.priceAmount(offer.priceDisplay);
-  if (bestPrice) {
-    id('hero-price-val').textContent = t('от ', '') + formatSum(bestPrice) + t('', ' dan');
-    id('hero-price-label').textContent = t('Лучшая цена · за ', 'Eng qulay narx · ') + labels.passengers + t('', ' uchun');
+  const bestUsd = allTours.length ? allTours[0].priceUsd : offer.priceUsd;
+  function updateHeroPrice() {
+    if (bestPrice) {
+      id('hero-price-val').textContent = t('от ', '') + formatSum(bestPrice, bestUsd) + t('', ' dan');
+      id('hero-price-label').textContent = t('Лучшая цена · за ', 'Eng qulay narx · ') + labels.passengers + t('', ' uchun');
+    }
   }
+  updateHeroPrice();
+  window.addEventListener('turon:currency', () => {
+    updateHeroPrice();
+    if (typeof renderMatrix === 'function') renderMatrix();
+    if (typeof renderTours === 'function') renderTours();
+  });
   const travelers = (query.adults || 1) + (Array.isArray(query.children) ? query.children.length : 0);
   let selectedMeal = '';
   let selectedCell = null; // "date|nights"

@@ -382,9 +382,16 @@
     return t('Рейтинг', 'Reyting');
   }
 
-  function formatSum(amount, approx) {
+  function formatSum(amount, approx, usdExact) {
+    if (window.TuronCurrency) {
+      return window.TuronCurrency.format(amount, { uz, approx, usdExact });
+    }
     return (approx ? '≈ ' : '') + new Intl.NumberFormat('ru-RU').format(amount) + t(' сум', ' so‘m');
   }
+
+  window.addEventListener('turon:currency', () => {
+    if (response) showOffers();
+  });
 
   function updateLoadMore(filteredTotal, shownCount) {
     if (!loadMoreWrap || !loadMoreBtn || !loadMoreHint) return;
@@ -633,13 +640,13 @@
       const per = element('div', 'offer-card__per-person');
       per.append(
         element('span', '', t('за 1 чел.', '1 kishi uchun')),
-        element('strong', '', formatSum(Math.round(price / travelers), true))
+        element('strong', '', formatSum(Math.round(price / travelers), true, offer.priceUsd ? Math.round(offer.priceUsd / travelers) : null))
       );
       pricing.append(per);
     }
     pricing.append(
       element('span', 'offer-card__total-label', t('за ', '') + labels.passengers + t('', ' uchun')),
-      element('strong', 'offer-card__price', price === null ? offer.priceDisplay : formatSum(price, approx))
+      element('strong', 'offer-card__price', price === null ? offer.priceDisplay : formatSum(price, approx, offer.priceUsd))
     );
 
     const actions = element('div', 'offer-card__actions');

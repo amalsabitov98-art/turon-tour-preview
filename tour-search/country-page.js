@@ -339,9 +339,10 @@
     const usdVal = c.priceUsd || Math.round(nav.uzsPrice / usdUzs / 5) * 5;
     const priceRow = el('div', 'hot-card__price-row');
     const prefix = c.kind === 'hot' ? '' : t('от ', '');
+    const isUsdPrimary = window.TuronCurrency && window.TuronCurrency.get() === 'USD';
     priceRow.append(
-      el('span', 'hot-card__price', `${prefix}${formatSum(nav.uzsPrice)}`),
-      el('span', 'hot-card__usd', `≈ ${formatUsd(usdVal)}`)
+      el('span', 'hot-card__price', isUsdPrimary ? `${prefix}${formatUsd(usdVal)}` : `${prefix}${formatSum(nav.uzsPrice)}`),
+      el('span', 'hot-card__usd', isUsdPrimary ? `≈ ${formatSum(nav.uzsPrice)}` : `≈ ${formatUsd(usdVal)}`)
     );
 
     const cleanH = cleanText(c.hotel);
@@ -465,6 +466,7 @@
     // Не запускаем тяжёлый /api/search автоматически при открытии страницы (включая роботов) —
     // показываем быстрый кэш из /api/hot; полный живой поиск запускается по кнопке «Подобрать тур».
     renderList(matched, usdUzs, 0);
+    window.addEventListener('turon:currency', () => renderList(matched, usdUzs, 0));
   }
 
   loadCountryOffers();

@@ -423,12 +423,14 @@
     const priceRow = el('div', 'hot-card__price-row');
     const prefix = c.kind === 'hot' ? '' : t('от ', '');
     const usdSuffix = priceMode === 'pax' ? t('/чел', '/kishi') : '';
-    const mainPrice = uz && c.kind !== 'hot'
-      ? `${formatUsd(usdVal)}${usdSuffix} dan`
-      : `${prefix}${formatUsd(usdVal)}${usdSuffix}`;
+    const isUzsPrimary = window.TuronCurrency && window.TuronCurrency.get() === 'UZS';
+    const primaryStr = isUzsPrimary
+      ? (uz && c.kind !== 'hot' ? `${formatSum(uzsVal)}${usdSuffix} dan` : `${prefix}${formatSum(uzsVal)}${usdSuffix}`)
+      : (uz && c.kind !== 'hot' ? `${formatUsd(usdVal)}${usdSuffix} dan` : `${prefix}${formatUsd(usdVal)}${usdSuffix}`);
+    const secondaryStr = isUzsPrimary ? `≈ ${formatUsd(usdVal)}${usdSuffix}` : `≈ ${formatSum(uzsVal)}`;
     priceRow.append(
-      el('span', 'hot-card__price', mainPrice),
-      el('span', 'hot-card__usd', `≈ ${formatSum(uzsVal)}`)
+      el('span', 'hot-card__price', primaryStr),
+      el('span', 'hot-card__usd', secondaryStr)
     );
 
     const titleText = cleanHotelTitle(c);
@@ -778,6 +780,10 @@
         renderMinGrid();
         minSection.hidden = false;
       }
+      window.addEventListener('turon:currency', () => {
+        renderHotGrid();
+        if (minPrices.length) renderMinGrid();
+      });
     } catch {
       const box = el('div', 'hot-empty');
       box.append(
