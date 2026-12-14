@@ -386,7 +386,10 @@
         if (p) {
           const btn = el('button', 'matrix-cell-btn' + (p === globalMin ? ' matrix-cell-btn--best' : '') + (selectedCell === k ? ' is-selected' : ''));
           btn.type = 'button';
-          btn.textContent = new Intl.NumberFormat('ru-RU').format(Math.round(p / 1000)) + ' K';
+          const isUsd = window.TuronCurrency && window.TuronCurrency.get() === 'USD';
+          btn.textContent = isUsd
+            ? window.TuronCurrency.format(p, { uz })
+            : (new Intl.NumberFormat('ru-RU').format(Math.round(p / 1000)) + ' K');
           btn.title = formatSum(p);
           btn.addEventListener('click', () => {
             selectedCell = selectedCell === k ? null : k;
@@ -474,10 +477,15 @@
       const c5 = el('div'); c5.append(el('span', 'tour-col__label', t('Перелёт', 'Parvoz')), el('span', 'tour-col__val', airline ? `${t('Включён', 'Kiritilgan')} · ${airline}` : t('Перелёт включён', 'Parvoz kiritilgan')));
 
       const p = el('div', 'tour-price');
-      p.append(el('span', 'tour-price__main', formatSum(tour.price)));
+      const isUsdMode = window.TuronCurrency && window.TuronCurrency.get() === 'USD';
+      p.append(el('span', 'tour-price__main', formatSum(tour.price, tour.priceUsd)));
       const subParts = [];
-      if (travelers > 1) subParts.push(`${formatSum(tour.price / travelers)} / ${t('чел.', 'kishi')}`);
-      if (tour.priceUsd) subParts.push(`≈ ${tour.priceUsd} $`);
+      if (travelers > 1) subParts.push(`${formatSum(tour.price / travelers, tour.priceUsd ? Math.round(tour.priceUsd / travelers) : null)} / ${t('чел.', 'kishi')}`);
+      if (isUsdMode) {
+        subParts.push('≈ ' + new Intl.NumberFormat('ru-RU').format(Math.round(tour.price)) + t(' сум', ' so‘m'));
+      } else if (tour.priceUsd) {
+        subParts.push(`≈ $${new Intl.NumberFormat('ru-RU').format(Math.round(tour.priceUsd))}`);
+      }
       if (subParts.length) p.append(el('span', 'tour-price__sub', subParts.join(' · ')));
 
       const cta = el('a', 'cta-btn', t('Уточнить тур', 'Turni aniqlashtirish'));

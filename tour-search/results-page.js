@@ -326,7 +326,17 @@
   }
 
   function currentView() {
-    return { hotel: hotel.value.trim(), budget: budget.validity.valid ? budget.valueAsNumber || 0 : 0, sort: sort.value };
+    const rawBudget = budget.validity.valid ? budget.valueAsNumber || 0 : 0;
+    const isUsd = window.TuronCurrency && window.TuronCurrency.get() === 'USD';
+    const budgetUzs = rawBudget > 0 ? (isUsd ? Math.round(rawBudget * window.TuronCurrency.rate()) : rawBudget) : 0;
+    return { hotel: hotel.value.trim(), budget: budgetUzs, sort: sort.value };
+  }
+
+  function syncBudgetCurrencyUI() {
+    const isUsd = window.TuronCurrency && window.TuronCurrency.get() === 'USD';
+    const lbl = budget?.previousElementSibling;
+    if (lbl) lbl.textContent = isUsd ? t('Бюджет до, $', 'Byudjet, $ gacha') : t('Бюджет до, сум', 'Byudjet, so‘mgacha');
+    if (budget) budget.placeholder = isUsd ? '2 000' : '25 000 000';
   }
 
   function syncSortPills() {
@@ -390,8 +400,11 @@
   }
 
   window.addEventListener('turon:currency', () => {
+    if (budget && budget.value) budget.value = '';
+    syncBudgetCurrencyUI();
     if (response) showOffers();
   });
+  syncBudgetCurrencyUI();
 
   function updateLoadMore(filteredTotal, shownCount) {
     if (!loadMoreWrap || !loadMoreBtn || !loadMoreHint) return;
