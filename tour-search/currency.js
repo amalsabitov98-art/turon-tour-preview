@@ -82,7 +82,7 @@
 
   function mountToggle() {
     if (document.querySelector('.turon-curr-switch')) return;
-    const anchor = document.getElementById('language') || document.querySelector('.lang-switch, .hd-lang');
+    const anchor = document.getElementById('language') || document.querySelector('.lang, .lang-switch, .hd-lang');
     if (!anchor || !anchor.parentNode) return;
     injectStyles();
 
