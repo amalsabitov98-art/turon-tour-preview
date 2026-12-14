@@ -12,7 +12,10 @@ const style=document.createElement('style');style.textContent=`
 `;document.head.append(style);
 function todayISO(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tashkent',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`}
 const today=todayISO(),todayDate=new Date(today+'T00:00:00Z'),minMonth=todayDate.getUTCFullYear()*12+todayDate.getUTCMonth(),maxMonth=minMonth+17;
-const locale=uz?'uz-UZ':'ru-RU',fullDate=new Intl.DateTimeFormat(locale,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}),monthName=new Intl.DateTimeFormat(locale,{month:'long',year:'numeric',timeZone:'UTC'});
+const UZ_MONTHS=['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+const locale=uz?'uz-UZ':'ru-RU',ruFullDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}),ruMonthName=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});
+const fullDate={format:d=>uz?`${d.getUTCDate()} ${UZ_MONTHS[d.getUTCMonth()].toLowerCase()} ${d.getUTCFullYear()}`:ruFullDate.format(d)};
+const monthName={format:d=>uz?`${UZ_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`:ruMonthName.format(d)};
 const week=uz?['Du','Se','Cho','Pa','Ju','Sha','Ya']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 let month=minMonth,start=null,end=null,choosingEnd=false,error='';
 const monthDate=(idx,day=1)=>new Date(Date.UTC(Math.floor(idx/12),idx%12,day)),iso=date=>date.toISOString().slice(0,10);

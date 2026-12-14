@@ -46,7 +46,18 @@
     return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value ? parsed : NaN;
   }
 
+  const UZ_MONTHS_SHORT = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+
   function dateRangeLabel(first, last, locale) {
+    if (String(locale || '').toLowerCase().startsWith('uz')) {
+      const a = new Date(dateValue(first)), b = new Date(dateValue(last));
+      const d1 = a.getUTCDate(), m1 = UZ_MONTHS_SHORT[a.getUTCMonth()], y1 = a.getUTCFullYear();
+      const d2 = b.getUTCDate(), m2 = UZ_MONTHS_SHORT[b.getUTCMonth()], y2 = b.getUTCFullYear();
+      if (first === last) return `${d1} ${m1} ${y1}`;
+      if (y1 === y2 && m1 === m2) return `${d1}–${d2} ${m1} ${y1}`;
+      if (y1 === y2) return `${d1} ${m1} – ${d2} ${m2} ${y1}`;
+      return `${d1} ${m1} ${y1} – ${d2} ${m2} ${y2}`;
+    }
     const format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
     return format.formatRange(dateValue(first), dateValue(last));
   }

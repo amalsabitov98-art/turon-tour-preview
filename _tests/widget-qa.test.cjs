@@ -50,3 +50,9 @@ test('filters offers accurately when USD budget is converted to UZS', () => {
   assert.equal(matched.length, 1);
   assert.equal(matched[0].hotel, 'Budget Hotel 4*');
 });
+
+test('formats Uzbek date ranges with real month names instead of M01/M12', () => {
+  assert.equal(model.dateRangeLabel('2027-01-10', '2027-01-20', 'uz-UZ'), '10–20 yan 2027');
+  assert.equal(model.dateRangeLabel('2026-12-28', '2027-01-05', 'uz-UZ'), '28 dek 2026 – 5 yan 2027');
+  assert.equal(model.dateRangeLabel('2027-05-15', '2027-05-15', 'uz-UZ'), '15 may 2027');
+});

@@ -339,6 +339,7 @@
     if (budget) budget.placeholder = isUsd ? '2 000' : '25 000 000';
   }
 
+  if (sortPills && uz) sortPills.setAttribute('aria-label', 'Saralash');
   function syncSortPills() {
     if (!sortPills) return;
     for (const btn of sortPills.querySelectorAll('.sort-pill')) {
@@ -621,7 +622,9 @@
     }
 
     if (Number(offer.toursCount) > 1) {
-      const toursLink = element('a', 'offer-card__tours-link', t('Ещё ', 'Yana ') + offer.toursCount + t(' туров →', ' ta tur →'));
+      const n = Number(offer.toursCount);
+      const ruTourWord = (n % 100 >= 11 && n % 100 <= 14) ? ' туров' : (n % 10 === 1 ? ' тур' : (n % 10 >= 2 && n % 10 <= 4 ? ' тура' : ' туров'));
+      const toursLink = element('a', 'offer-card__tours-link', t('Ещё ', 'Yana ') + n + t(ruTourWord + ' →', ' ta tur →'));
       toursLink.href = hotelLink.href;
       toursLink.addEventListener('click', hotelLink.save);
       body.append(toursLink);
@@ -738,8 +741,19 @@
       if (!offers.length) throw new Error('Results were missing');
       response = { offers, hasMore: Boolean(data.hasMore) };
       const checked = Date.parse(data.checkedAt);
-      const asOf = Number.isFinite(checked) ? ' ' + t('Проверено ', 'Tekshirilgan vaqt ') +
-        new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Tashkent', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(checked) + '.' : '';
+      let asOfStr = '';
+      if (Number.isFinite(checked)) {
+        if (uz) {
+          const UZ_M = ['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'];
+          const d = new Date(checked + 5 * 3600000);
+          const hh = String(d.getUTCHours()).padStart(2, '0');
+          const mm = String(d.getUTCMinutes()).padStart(2, '0');
+          asOfStr = `${d.getUTCDate()} ${UZ_M[d.getUTCMonth()]}, ${hh}:${mm}`;
+        } else {
+          asOfStr = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Tashkent', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(checked);
+        }
+      }
+      const asOf = asOfStr ? ' ' + t('Проверено ', 'Tekshirilgan vaqt: ') + asOfStr + '.' : '';
       id('offer-note').textContent = t('Показаны предложения, полученные на момент поиска. Цена и наличие требуют подтверждения.',
         'Qidiruv vaqtida olingan takliflar ko‘rsatildi. Narx va mavjudlikni tasdiqlash kerak.') + asOf;
       showOffers();

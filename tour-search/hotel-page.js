@@ -300,9 +300,11 @@
     }
     return new Intl.NumberFormat('ru-RU').format(Math.round(n)) + t(' сум', ' so‘m');
   }
+  const UZ_MONTHS_SHORT = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
   function formatShortDate(iso) {
     const d = new Date(iso + 'T00:00:00Z');
     if (!Number.isFinite(d.getTime())) return iso;
+    if (uz) return `${d.getUTCDate()} ${UZ_MONTHS_SHORT[d.getUTCMonth()]}`;
     return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
   }
   function addDays(iso, days) {
@@ -319,9 +321,10 @@
   function tourDraftHref(tour) {
     const u = new URL(manager);
     const range = tour.date ? `${formatShortDate(tour.date)} – ${formatShortDate(addDays(tour.date, tour.nights))}` : labels.date;
+    const priceLabel = formatSum(tour.price, tour.priceUsd);
     const text = uz
-      ? `Assalomu alaykum! Mehmonxona bo‘yicha turni aniqlashtirmoqchiman: ${offer.hotel} (${placeText}). Sana: ${range}, ${tour.nights} kecha, ${labels.passengers}. Ovqatlanish: ${tour.meal || '—'}, xona: ${tour.room || '—'}. Narx: ${formatSum(tour.price)}.`
-      : `Здравствуйте! Хочу уточнить тур в отель ${offer.hotel} (${placeText}). Даты: ${range}, ${tour.nights} ноч., ${labels.passengers}. Питание: ${tour.meal || '—'}, номер: ${tour.room || '—'}. Цена на сайте: ${formatSum(tour.price)}.`;
+      ? `Assalomu alaykum! Mehmonxona bo‘yicha turni aniqlashtirmoqchiman: ${offer.hotel} (${placeText}). Sana: ${range}, ${tour.nights} kecha, ${labels.passengers}. Ovqatlanish: ${tour.meal || '—'}, xona: ${tour.room || '—'}. Narx: ${priceLabel}.`
+      : `Здравствуйте! Хочу уточнить тур в отель ${offer.hotel} (${placeText}). Даты: ${range}, ${tour.nights} ноч., ${labels.passengers}. Питание: ${tour.meal || '—'}, номер: ${tour.room || '—'}. Цена на сайте: ${priceLabel}.`;
     u.searchParams.set('text', text);
     return u.href;
   }
@@ -340,6 +343,9 @@
     if (bestPrice) {
       id('hero-price-val').textContent = t('от ', '') + formatSum(bestPrice, bestUsd) + t('', ' dan');
       id('hero-price-label').textContent = t('Лучшая цена · за ', 'Eng qulay narx · ') + labels.passengers + t('', ' uchun');
+    }
+    if (window.TuronSearchLinks) {
+      id('quick-tg').href = window.TuronSearchLinks.draftUrl({ ...offer, priceUsd: bestUsd || offer.priceUsd }, labels, uz);
     }
   }
   updateHeroPrice();
@@ -364,7 +370,7 @@
     for (const tour of allTours) {
       const k = `${tour.date}|${tour.nights}`;
       const cur = minByCell.get(k);
-      if (!cur || tour.price < cur) minByCell.set(k, tour.price);
+      if (!cur || tour.price < cur.price) minByCell.set(k, { price: tour.price, priceUsd: tour.priceUsd || null });
       if (tour.price < globalMin) globalMin = tour.price;
     }
 
@@ -382,15 +388,16 @@
       for (const d of dates) {
         const td = el('td');
         const k = `${d}|${n}`;
-        const p = minByCell.get(k);
-        if (p) {
+        const cell = minByCell.get(k);
+        if (cell) {
+          const p = cell.price;
           const btn = el('button', 'matrix-cell-btn' + (p === globalMin ? ' matrix-cell-btn--best' : '') + (selectedCell === k ? ' is-selected' : ''));
           btn.type = 'button';
           const isUsd = window.TuronCurrency && window.TuronCurrency.get() === 'USD';
           btn.textContent = isUsd
-            ? window.TuronCurrency.format(p, { uz })
+            ? window.TuronCurrency.format(p, { uz, usdExact: cell.priceUsd })
             : (new Intl.NumberFormat('ru-RU').format(Math.round(p / 1000)) + ' K');
-          btn.title = formatSum(p);
+          btn.title = formatSum(p, cell.priceUsd);
           btn.addEventListener('click', () => {
             selectedCell = selectedCell === k ? null : k;
             renderMatrix();

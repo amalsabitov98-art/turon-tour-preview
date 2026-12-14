@@ -68,8 +68,8 @@
     const st = document.createElement('style');
     st.id = 'turon-curr-style';
     st.textContent = `
-      .turon-curr-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(11,32,59,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:700 12px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;vertical-align:middle;margin-right:6px;white-space:nowrap;flex-shrink:0}
-      .turon-curr-switch button{border:0;background:transparent;color:rgba(255,255,255,.78);padding:5px 9px;border-radius:999px;cursor:pointer;font:inherit;letter-spacing:.02em;transition:background .15s,color .15s;white-space:nowrap}
+      .turon-curr-switch{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(11,32,59,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:700 11.5px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;vertical-align:middle;margin-right:2px;white-space:nowrap;flex-shrink:0}
+      .turon-curr-switch button{border:0;background:transparent;color:rgba(255,255,255,.78);padding:5px 8px;border-radius:999px;cursor:pointer;font:inherit;letter-spacing:.02em;transition:background .15s,color .15s;white-space:nowrap}
       .turon-curr-switch button.is-active{background:#fff;color:#0b203b}
       .turon-curr-switch button:hover:not(.is-active){color:#fff}
       .turon-curr-switch--light{border-color:rgba(11,32,59,.18);background:rgba(11,32,59,.06)}
@@ -89,7 +89,7 @@
     const wrap = document.createElement('span');
     wrap.className = 'turon-curr-switch';
     wrap.setAttribute('role', 'group');
-    wrap.setAttribute('aria-label', 'Валюта');
+    wrap.setAttribute('aria-label', document.documentElement.lang === 'uz' ? 'Valyuta' : 'Валюта');
 
     // Detect light header background (e.g. search.html / hotel.html / hot.html)
     try {
