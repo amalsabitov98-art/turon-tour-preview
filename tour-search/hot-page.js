@@ -683,6 +683,7 @@
       syncPaxUI();
       renderCountryStrip();
       renderHotGrid();
+      if (minPrices.length) renderMinGrid();
     });
   }
   countrySelect.addEventListener('change', () => { expandedAll = false; syncFilterLabels(); renderCountryStrip(); renderHotGrid(); });
