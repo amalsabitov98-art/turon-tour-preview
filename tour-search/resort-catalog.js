@@ -18,7 +18,10 @@
     'шри-ланка': 'srilanka', 'shri-lanka': 'srilanka',
     'грузия': 'georgia', 'gruziya': 'georgia',
     'малайзия': 'malaysia', 'malayziya': 'malaysia',
-    'индонезия, бали': 'bali', 'indoneziya, bali': 'bali'
+    'индонезия, бали': 'bali', 'indoneziya, bali': 'bali',
+    'китай': 'china', 'хайнань': 'china', 'xitoy': 'china',
+    'катар': 'qatar', 'qatar': 'qatar',
+    'азербайджан': 'azerbaijan', 'ozarbayjon': 'azerbaijan'
   };
 
   const panel = document.createElement('div');

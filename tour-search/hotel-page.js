@@ -14,7 +14,8 @@
     uae: ['ОАЭ', 'BAA'], turkey: ['Турция', 'Turkiya'], egypt: ['Египет', 'Misr'],
     vietnam: ['Вьетнам', 'Vetnam'], srilanka: ['Шри-Ланка', 'Shri-Lanka'],
     malaysia: ['Малайзия', 'Malayziya'], bali: ['Индонезия, Бали', 'Indoneziya, Bali'],
-    georgia: ['Грузия', 'Gruziya']
+    georgia: ['Грузия', 'Gruziya'], china: ['Китай', 'Xitoy'],
+    qatar: ['Катар', 'Qatar'], azerbaijan: ['Азербайджан', 'Ozarbayjon']
   };
 
   function el(tag, className, text) {
@@ -68,6 +69,10 @@
     meal: urlMeal,
     photo: urlPhoto
   };
+  const rawChildrenParam = params.get('children');
+  const parsedChildren = rawChildrenParam && /^(?:[0-9]|1[0-5])(?:,(?:[0-9]|1[0-5]))?$/.test(rawChildrenParam)
+    ? rawChildrenParam.split(',').map(Number)
+    : 0;
   const query = payload?.query || {
     country: params.get('country') || 'uae',
     dateFrom: params.get('dateFrom') || '',
@@ -75,8 +80,9 @@
     nightsFrom: Number(params.get('nightsFrom')) || 6,
     nightsTo: Number(params.get('nightsTo')) || 8,
     adults: Number(params.get('adults')) || 2,
-    children: 0
+    children: parsedChildren
   };
+  if (urlPriceUsd > 0 && !offer.priceUsd) offer.priceUsd = urlPriceUsd;
   if ((!Array.isArray(offer.tours) || !offer.tours.length) && query.dateFrom) {
     const parsedPrice = window.TuronResults?.priceAmount(offer.priceDisplay);
     if (parsedPrice) {
@@ -86,23 +92,43 @@
         meal: offer.meal || '',
         room: offer.roomType || '',
         price: parsedPrice,
-        priceUsd: urlPriceUsd || undefined
+        priceUsd: urlPriceUsd || offer.priceUsd || undefined
       }];
     }
   }
-  const labels = payload?.labels || {
+  // Always build labels in current page language (so RU <-> UZ switch never keeps stale sessionStorage language!)
+  const buildPassengersLabel = q => {
+    const ad = q.adults || 2;
+    let p = ad + t(ad === 1 ? ' взрослый' : ' взрослых', ' nafar katta');
+    if (Array.isArray(q.children) && q.children.length) {
+      p += ' + ' + q.children.length + t(q.children.length === 1 ? ' ребёнок' : ' детей', ' bola');
+      const last = q.children[q.children.length - 1];
+      const ruUnit = q.children.length === 1
+        ? ((last % 100 >= 11 && last % 100 <= 14) ? ' лет)' : (last % 10 === 1 ? ' год)' : (last % 10 >= 2 && last % 10 <= 4 ? ' года)' : ' лет)')))
+        : ' лет)';
+      p += ' (' + q.children.join(', ') + t(ruUnit, ' yosh)');
+    }
+    return p;
+  };
+  const labels = {
     country: t(...(countries[query.country] || [query.country, query.country])),
     date: query.dateFrom && query.dateTo && window.TuronResults
       ? window.TuronResults.dateRangeLabel(query.dateFrom, query.dateTo, locale)
-      : '',
+      : (payload?.labels?.date || ''),
     nights: (query.nightsFrom === query.nightsTo ? String(query.nightsFrom) : query.nightsFrom + '–' + query.nightsTo) + t(' ноч.', ' kecha'),
-    passengers: (query.adults || 2) + t(' взрослых', ' nafar katta')
+    passengers: buildPassengersLabel(query)
   };
 
-  // Back to search results link
+  // Back to search results link (always synced with active RU/UZ language)
   const backLink = id('back-link');
   if (payload?.searchHref) {
-    backLink.href = payload.searchHref;
+    try {
+      const u = new URL(payload.searchHref, location.href);
+      if (uz) u.searchParams.set('lang', 'uz'); else u.searchParams.delete('lang');
+      backLink.href = u.pathname.replace(/^.*\//, '') + (u.search || '');
+    } catch {
+      backLink.href = payload.searchHref;
+    }
   } else if (window.TuronResults && query.dateFrom && query.dateTo) {
     backLink.href = window.TuronResults.resultsHref(query, uz);
   }
@@ -136,6 +162,7 @@
           hotel: offer.hotel,
           resort: offer.resort,
           priceDisplay: offer.priceDisplay,
+          ...(offer.priceUsd ? { priceUsd: offer.priceUsd } : {}),
           photo: offer.photo,
           photos: offer.photos,
           rating: offer.rating,
@@ -480,7 +507,11 @@
       const c1 = el('div'); c1.append(el('span', 'tour-col__label', t('Даты', 'Sanalar')), el('span', 'tour-col__val', dateStr));
       const c2 = el('div'); c2.append(el('span', 'tour-col__label', t('Ночей', 'Kecha')), el('span', 'tour-col__val', `${tour.nights} ${t('ноч.', 'kecha')}`));
       const c3 = el('div'); c3.append(el('span', 'tour-col__label', t('Питание', 'Ovqatlanish')), el('span', 'tour-col__val', tour.meal || t('По запросу', 'So‘rov bo‘yicha')));
-      const c4 = el('div'); c4.append(el('span', 'tour-col__label', t('Номер', 'Xona')), el('span', 'tour-col__val', tour.room || 'Standard'));
+      const cleanRoom = (r => {
+        const s = String(r || '').trim();
+        return (!s || /^(?:номер|комната|room)\s*[#№]\s*\d+$/i.test(s)) ? 'Standard' : s;
+      })(tour.room);
+      const c4 = el('div'); c4.append(el('span', 'tour-col__label', t('Номер', 'Xona')), el('span', 'tour-col__val', cleanRoom));
       const c5 = el('div'); c5.append(el('span', 'tour-col__label', t('Перелёт', 'Parvoz')), el('span', 'tour-col__val', airline ? `${t('Включён', 'Kiritilgan')} · ${airline}` : t('Перелёт включён', 'Parvoz kiritilgan')));
 
       const p = el('div', 'tour-price');

@@ -56,3 +56,11 @@ test('formats Uzbek date ranges with real month names instead of M01/M12', () =>
   assert.equal(model.dateRangeLabel('2026-12-28', '2027-01-05', 'uz-UZ'), '28 dek 2026 – 5 yan 2027');
   assert.equal(model.dateRangeLabel('2027-05-15', '2027-05-15', 'uz-UZ'), '15 may 2027');
 });
+
+test('resort-catalog.json covers all 13 countries in results-model.js', () => {
+  const catalog = require('../tour-search/resort-catalog.json');
+  for (const code of Object.keys(model.countries)) {
+    assert.ok(Array.isArray(catalog.countries[code]) && catalog.countries[code].length > 0, `Missing resorts for ${code}`);
+    assert.ok(Array.isArray(catalog.popular[code]) && catalog.popular[code].length > 0, `Missing popular resorts for ${code}`);
+  }
+});

@@ -194,6 +194,8 @@
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tashkent' }).format(new Date());
     const defaultEnd = new Date(Date.parse(today + 'T00:00:00Z') + 13 * 86400000).toISOString().slice(0, 10);
     const values = query || { country: 'maldives', dateFrom: today, dateTo: defaultEnd, nightsFrom: 6, nightsTo: 8, adults: 2 };
+    tripFields.dateFrom.min = today;
+    tripFields.dateTo.min = today;
     for (const key of ['country', 'dateFrom', 'dateTo', 'nightsFrom', 'nightsTo', 'adults']) tripFields[key].value = values[key];
     tripFields.childrenCount.value = values.children?.length || 0;
     tripFields.child1.value = values.children?.[0] ?? '';
@@ -213,9 +215,13 @@
   function searchLabels() {
     const { country, dateFrom, dateTo, nightsFrom, nightsTo, adults, children } = query;
     let passengers = adults + t(adults === 1 ? ' взрослый' : ' взрослых', ' nafar katta');
-    if (Array.isArray(children)) {
+    if (Array.isArray(children) && children.length) {
       passengers += ' + ' + children.length + t(children.length === 1 ? ' ребёнок' : ' детей', ' bola');
-      passengers += ' (' + children.join(', ') + t(' лет)', ' yosh)');
+      const lastAge = children[children.length - 1];
+      const ruUnit = (children.length === 1)
+        ? ((lastAge % 100 >= 11 && lastAge % 100 <= 14) ? ' лет)' : (lastAge % 10 === 1 ? ' год)' : (lastAge % 10 >= 2 && lastAge % 10 <= 4 ? ' года)' : ' лет)')))
+        : ' лет)';
+      passengers += ' (' + children.join(', ') + t(ruUnit, ' yosh)');
     }
     return {
       country: t(...model.countries[country]),
@@ -400,8 +406,17 @@
     return (approx ? '≈ ' : '') + new Intl.NumberFormat('ru-RU').format(amount) + t(' сум', ' so‘m');
   }
 
+  let lastCurrencyMode = window.TuronCurrency ? window.TuronCurrency.get() : 'UZS';
   window.addEventListener('turon:currency', () => {
-    if (budget && budget.value) budget.value = '';
+    const nextMode = window.TuronCurrency ? window.TuronCurrency.get() : 'UZS';
+    if (budget && budget.value && nextMode !== lastCurrencyMode) {
+      const val = Number(budget.value);
+      const rate = window.TuronCurrency ? window.TuronCurrency.rate() : 12250;
+      if (Number.isFinite(val) && val > 0) {
+        budget.value = nextMode === 'USD' ? String(Math.max(1, Math.round(val / rate))) : String(Math.round(val * rate));
+      }
+    }
+    lastCurrencyMode = nextMode;
     syncBudgetCurrencyUI();
     if (response) showOffers();
   });
@@ -512,18 +527,33 @@
     p.set('key', key);
     p.set('hotel', offer.hotel);
     if (query?.country) p.set('country', query.country);
+    if (query?.dateFrom) p.set('dateFrom', query.dateFrom);
+    if (query?.dateTo) p.set('dateTo', query.dateTo);
+    if (query?.nightsFrom) p.set('nightsFrom', String(query.nightsFrom));
+    if (query?.nightsTo) p.set('nightsTo', String(query.nightsTo));
+    if (query?.adults) p.set('adults', String(query.adults));
+    if (Array.isArray(query?.children) && query.children.length) p.set('children', query.children.join(','));
+    if (offer.priceDisplay) p.set('price', offer.priceDisplay);
+    if (offer.priceUsd) p.set('priceUsd', String(offer.priceUsd));
+    if (offer.meal) p.set('meal', offer.meal);
+    if (offer.resort) p.set('resort', offer.resort);
     return {
       key,
       href: 'hotel?' + p.toString(),
       save: () => {
+        const entry = {
+          key,
+          offer,
+          query,
+          labels,
+          searchHref: 'search' + location.search
+        };
+        try { sessionStorage.setItem(key, JSON.stringify(entry)); } catch {}
         try {
-          sessionStorage.setItem(key, JSON.stringify({
-            key,
-            offer,
-            query,
-            labels,
-            searchHref: 'search' + location.search
-          }));
+          const rKey = 'turon_recent_hotels_v1';
+          const list = JSON.parse(localStorage.getItem(rKey) || '[]').filter(x => x?.key !== key && x?.offer?.hotel !== offer.hotel);
+          list.unshift(entry);
+          localStorage.setItem(rKey, JSON.stringify(list.slice(0, 8)));
         } catch {}
       }
     };
@@ -775,8 +805,12 @@
     query = model.readSearch(values);
     const view = model.readView(values);
     hotel.value = view.hotel;
-    budget.value = view.budget || '';
+    const isUsd = window.TuronCurrency && window.TuronCurrency.get() === 'USD';
+    budget.value = view.budget
+      ? (isUsd ? String(Math.max(1, Math.round(view.budget / window.TuronCurrency.rate()))) : String(view.budget))
+      : '';
     sort.value = view.sort;
+    syncBudgetCurrencyUI();
     syncSortPills();
     refreshLanguageLink();
     setFields();
@@ -803,6 +837,23 @@
     event.preventDefault();
     const values = new FormData(tripForm);
     const children = Number(values.get('childrenCount'));
+    const childAges = [];
+    const error = id('trip-error');
+    for (let i = 0; i < children; i++) {
+      const rawAge = String(values.get('child' + (i + 1)) ?? '').trim();
+      if (rawAge === '' || !/^\d{1,2}$/.test(rawAge) || Number(rawAge) > 15) {
+        error.hidden = false;
+        error.textContent = t('Укажите возраст каждого ребёнка от 0 до 15 лет.', 'Har bir bolaning yoshini 0 dan 15 gacha kiriting.');
+        return;
+      }
+      childAges.push(Number(rawAge));
+    }
+    const todayIso = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tashkent' }).format(new Date());
+    if (String(values.get('dateTo') || '') < todayIso) {
+      error.hidden = false;
+      error.textContent = t('Эти даты уже прошли. Выберите новые даты вылета.', 'Bu sanalar o‘tib ketgan. Yangi uchish sanalarini tanlang.');
+      return;
+    }
     const filters = { ...query?.filters };
     if (values.get('country') !== query?.country) {
       delete filters.resorts;
@@ -811,9 +862,8 @@
     const next = model.readSearch(model.searchParams({
       country: values.get('country'), dateFrom: values.get('dateFrom'), dateTo: values.get('dateTo'),
       nightsFrom: Number(values.get('nightsFrom')), nightsTo: Number(values.get('nightsTo')), adults: Number(values.get('adults')),
-      children: Array.from({ length: children }, (_, i) => Number(values.get('child' + (i + 1)))), filters
+      children: childAges, filters
     }));
-    const error = id('trip-error');
     error.hidden = Boolean(next);
     if (!next) {
       error.textContent = t('Проверьте даты и количество ночей. Разница между датами — до 21 дня.',
@@ -851,9 +901,16 @@
   id('reset-filters').addEventListener('click', () => {
     hotel.value = budget.value = '';
     sort.value = 'price-asc';
-    applySearch({ ...query, filters: undefined });
-    setFields();
-    showOffers();
+    visibleCount = PAGE_SIZE;
+    if (query?.filters) {
+      applySearch({ ...query, filters: undefined });
+      setFields();
+    } else if (query) {
+      history.replaceState(null, '', model.resultsHref(query, uz, currentView()));
+      refreshLanguageLink();
+      setFields();
+      showOffers();
+    }
   });
   for (const field of [hotel, budget, sort]) {
     field.addEventListener('input', () => {
