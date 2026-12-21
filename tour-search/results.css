@@ -60,7 +60,7 @@ a { color: inherit; }
 .trip-form { margin-top: 12px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 6px 20px rgba(16, 30, 55, .05); }
 .trip-form__fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .trip-form__fields label { min-width: 0; }
-.trip-form label, .fields label { display: grid; align-content: start; gap: 7px; font-size: .82rem; font-weight: 650; }
+.trip-form label, .fields label { display: grid; align-content: end; gap: 7px; font-size: .82rem; font-weight: 650; }
 .trip-form input, .trip-form select, .fields input:not([type=checkbox]), .fields select, .sort select {
   height: 42px; min-width: 0; width: 100%; padding: 8px 10px; border: 1px solid #cbd8e3; border-radius: 9px;
   color: var(--ink); background: #fff; font-size: .88rem; font-weight: 500;
@@ -690,9 +690,11 @@ a { color: inherit; }
 
 @media (max-width: 700px) {
   .shell { width: calc(100% - 26px); }
-  .masthead__nav { min-height: 60px; }
+  .masthead__nav { min-height: auto; padding: 10px 0; flex-wrap: wrap; gap: 8px 10px; }
   .masthead__phone { display: none; }
-  .brand img { width: 120px; height: 30px; }
+  .brand { flex: 0 0 auto; }
+  .brand img { width: 126px; height: 26px; }
+  .masthead__links { gap: 8px; flex-wrap: wrap; }
   .trip { margin-top: 14px; border-radius: 18px; }
   .trip__inner { min-height: 0; flex-direction: column; align-items: flex-start; padding: 20px 18px; gap: 14px; }
   .trip__edit { min-height: 38px; font-size: .83rem; }
@@ -716,7 +718,7 @@ a { color: inherit; }
   .offer-card__aside { padding: 14px 15px; flex-direction: column; align-items: stretch; }
   .offer-card__actions { grid-template-columns: 1fr; }
   .included-strip { padding: 15px 16px; }
-  .included-strip__items { gap: 12px 16px; }
+  .included-strip__items { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 10px 12px; width: 100%; }
   .included-strip__icon { width: 36px; height: 36px; }
   .included-strip__icon svg { width: 17px; height: 17px; }
 }

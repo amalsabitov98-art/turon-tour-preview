@@ -218,6 +218,12 @@
         return a;
       })
     );
+    requestAnimationFrame(() => {
+      const activeTab = stripEl.querySelector('.is-active');
+      if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+        activeTab.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
+      }
+    });
 
     // Hero
     crumbEl.textContent = d.tab;

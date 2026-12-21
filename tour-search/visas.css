@@ -704,3 +704,16 @@ body {
     align-items: stretch;
   }
 }
+
+/* Mobile masthead & touch-target hardening (360px/390px) */
+.masthead__nav { padding: 10px 0; }
+.brand { max-width: 100%; flex: 0 0 auto; }
+.brand img { max-width: min(175px, 46vw); object-fit: contain; object-position: left center; }
+@media (max-width: 700px) {
+  .masthead__nav { min-height: auto; padding: 10px 0; gap: 8px 10px; }
+  .brand img { height: 22px; max-width: 150px; }
+  .masthead__links { gap: 8px; flex-wrap: wrap; }
+  .home-link, .language { min-height: 36px; display: inline-flex; align-items: center; }
+}
+
+@media (max-width: 700px) { .footer a { display: inline-block; padding: 6px 2px; line-height: 1.4; } }

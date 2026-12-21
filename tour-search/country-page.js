@@ -132,7 +132,8 @@
   langLink.lang = langLink.hreflang = t('uz', 'ru');
 
   // Полоса переключения 6 стран
-  id('c-strip-list').replaceChildren(
+  const cStrip = id('c-strip-list');
+  cStrip.replaceChildren(
     ...ORDER.map(key => {
       const item = COUNTRIES[key];
       const lbl = uz ? item.uz.name : item.ru.name;
@@ -142,6 +143,12 @@
       return a;
     })
   );
+  requestAnimationFrame(() => {
+    const activeTab = cStrip.querySelector('.is-active');
+    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+      activeTab.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
+    }
+  });
 
   // Hero
   id('c-crumb-name').textContent = data.name;

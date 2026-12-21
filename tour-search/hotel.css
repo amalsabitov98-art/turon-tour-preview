@@ -19,7 +19,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
+html, body { margin: 0; max-width: 100%; overflow-x: clip; }
 [hidden] { display: none !important; }
 svg, img { max-width: 100%; }
 button, select, input { font: inherit; }
@@ -39,7 +39,8 @@ a { color: inherit; }
 .home-link:hover, .footer a:hover { text-decoration: underline; }
 .language { border: 1px solid #64728a; border-radius: 999px; padding: 7px 11px; font-size: .78rem; font-weight: 700; }
 
-.hotel-main { display: grid; gap: 20px; padding: 22px 0 40px; }
+.hotel-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 22px 0 40px; }
+.hotel-hero, .hotel-hero__info, .section-card, .matrix-wrap, .tours-list, .tour-row { min-width: 0; max-width: 100%; }
 
 /* Unified Magazine Hero Card (Zero Empty Space) */
 .hotel-hero {
@@ -488,13 +489,19 @@ a { color: inherit; }
 }
 @media (max-width: 700px) {
   .shell { width: calc(100% - 26px); }
+  .masthead__nav { min-height: auto; padding: 10px 0; flex-wrap: wrap; gap: 8px 10px; }
+  .brand { flex: 0 0 auto; }
+  .brand img { width: 126px; height: 26px; }
+  .masthead__links { gap: 8px; flex-wrap: wrap; }
   .masthead__phone { display: none; }
   .hotel-hero__info, .section-card { padding: 16px; border-radius: 16px; }
+  .hotel-hero__head, .hero-price-cta, .meal-filters { flex-wrap: wrap; gap: 8px; }
   .gallery, .hotel-hero.has-collage .gallery { grid-template-columns: 1fr; height: auto; min-height: 0; padding: 6px; }
   .gallery__main, .hotel-hero.has-collage .gallery__main { height: 220px; min-height: 0; }
-  .gallery__thumbs, .hotel-hero.has-collage .gallery__thumbs { grid-template-columns: repeat(4, 1fr); grid-template-rows: 74px; height: 74px; }
+  .gallery__thumbs, .hotel-hero.has-collage .gallery__thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 74px; height: 74px; }
   .gallery__thumb, .hotel-hero.has-collage .gallery__thumb { height: 74px; min-height: 0; }
-  .tour-row { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tour-row .cta-btn { grid-column: 1 / -1; }
+  .tour-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 14px; }
+  .tour-price { grid-column: 1 / -1; text-align: left; }
+  .tour-row .cta-btn { grid-column: 1 / -1; width: 100%; }
   .excursions-grid { grid-template-columns: 1fr; }
 }

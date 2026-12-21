@@ -577,9 +577,12 @@
 
         const body = el('div', 'min-card__body');
         const head = el('div');
+        const minPaxSub = priceMode === 'pax'
+          ? t('из Ташкента · за 1 чел.', 'Toshkentdan · 1 kishi uchun')
+          : t('из Ташкента · за 2 взр.', 'Toshkentdan · 2 katt. uchun');
         head.append(
           el('h3', 'min-card__title', countryName),
-          el('p', 'min-card__sub', t('из Ташкента · за 1 чел.', 'Toshkentdan · 1 kishi uchun'))
+          el('p', 'min-card__sub', minPaxSub)
         );
 
         const foot = el('div', 'min-card__foot');
@@ -595,10 +598,11 @@
         nLine.append(document.createTextNode(nightsLbl));
         meta.append(dLine, nLine);
 
+        const isUzsPrimaryMin = window.TuronCurrency && window.TuronCurrency.get() === 'UZS';
         const pricePill = el('span', 'min-card__price');
         pricePill.append(
-          el('strong', '', `${t('от ', '')}${formatUsd(perPersonUsd(bestRow))}`),
-          el('small', '', formatSum(perPersonUzs(bestRow), 'UZS'))
+          el('strong', '', `${t('от ', '')}${isUzsPrimaryMin ? formatSum(displayUzs(bestRow), 'UZS') : formatUsd(displayUsd(bestRow))}`),
+          el('small', '', isUzsPrimaryMin ? `≈ ${formatUsd(displayUsd(bestRow))}` : formatSum(displayUzs(bestRow), 'UZS'))
         );
         foot.append(meta, pricePill);
         body.append(head, foot);
@@ -609,7 +613,7 @@
         const backTitleWrap = el('div');
         backTitleWrap.append(
           el('h3', 'min-card__title', countryName),
-          el('p', 'min-card__sub', t('из Ташкента · за 1 чел.', 'Toshkentdan · 1 kishi uchun'))
+          el('p', 'min-card__sub', minPaxSub)
         );
         const closeBtn = el('button', 'min-card__back-close', '×');
         closeBtn.type = 'button';
@@ -630,8 +634,8 @@
           const nShort = row.nightsFrom === row.nightsTo ? `${row.nightsFrom} ${t('нч', 'tun')}` : `${row.nightsFrom}–${row.nightsTo} ${t('нч', 'tun')}`;
           const pWrap = el('span', 'min-date-row__p');
           pWrap.append(
-            el('strong', '', formatUsd(perPersonUsd(row))),
-            el('small', 'min-date-row__usd', formatSum(perPersonUzs(row)))
+            el('strong', '', isUzsPrimaryMin ? formatSum(displayUzs(row)) : formatUsd(displayUsd(row))),
+            el('small', 'min-date-row__usd', isUzsPrimaryMin ? `≈ ${formatUsd(displayUsd(row))}` : formatSum(displayUzs(row)))
           );
           pWrap.insertAdjacentHTML('beforeend', chevronSvg);
 
